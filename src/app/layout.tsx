@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/bricolage-grotesque/index.css";
 import "./globals.css";
+import { APP_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: "SpendLens — LLM API cost optimizer",
+  title: `${APP_NAME} — what should your LLM bill cost?`,
   description:
-    "Find out what your LLM workloads cost today and how much a cheaper model, caching, batching or routing could save.",
+    "Describe your LLM workloads and see line-by-line savings from cheaper models, prompt caching, batch pricing and routing.",
 };
 
 export const viewport: Viewport = {
