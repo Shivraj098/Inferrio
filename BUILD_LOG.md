@@ -2,9 +2,9 @@
 
 ## Day 1 — 2026-12-16
 **Hours worked:** 0  
-**Shipped today:** Nothing. I had not started the assignment yet.  
-**Learned:** Brainstormed about the assignment. Learnt more about the product that I am going to build and how to   
-**Stuck on:** Nothing. I had not started the assignment, so there is no work and no commit on this date.  
+**Shipped today:** Nothing shipped. No code and no commits on this date.  
+**Learned:** Brainstormed the product and how to approach it: who it is for, what problem it solves and how the assignment could be structured. Did background research on the problem space (LLM API cost optimisation).  
+**Stuck on:** Nothing. This was thinking and research time, not build time, so I did not log hours.  
 **Tomorrow:** Start the build on 17 December with project setup, CI and the workload form.
 
 ## Day 2 — 2026-12-17
@@ -14,6 +14,13 @@
 **Stuck on:** Search results for model pricing mixed snapshots from different dates (for example two different OpenAI generations), so I took model names from each provider's official pricing page instead. Mistral Large pricing differs between the official docs and third-party sites; I will re-check it from the official page when recording prices. My first product name collided with an existing product, so I spent time checking alternatives against npm, GitHub, PyPI and web search before choosing Inferrio. I used Claude to scaffold, research and review code, and verified its output by running lint, type-check, tests, a production build and a browser reload test myself.  
 **Tomorrow:** Phase 2: get a Gemini API key and verify the current free-tier model, quota and structured-output support; build the server-side plain-English intake route with schema validation and a manual-form fallback; record verified prices in PRICING_SOURCES.md and task-quality tiers in MODEL_TIERS.md; write PROMPTS.md from real test inputs. Keep contacting people for the three customer interviews.
 
+## Day 3 — 2026-12-18
+**Hours worked:** 3  
+**Shipped today:** Server-side plain-English intake: a /api/intake route that sends the description to Gemini (gemini-3.5-flash-lite) with a JSON schema, validates every field with Zod and returns editable workload lines, each value tagged stated, inferred or unknown. A review screen that marks estimated, defaulted and needed values, blocks confirmation until required fields are filled, survives a reload and falls back to the manual form on any failure (timeout, quota, rate limit, invalid output, network). Input-length, per-IP and daily limits (in-memory in development, failing closed in production until the shared limiter exists). The test suite grew from 8 to 38 tests. Wrote PROMPTS.md and started PRICING_SOURCES.md with verified OpenAI prices. Three commits for the day: backend, review UI, docs.  
+**Learned:** Google's structured-output request format has changed recently, so I read the installed SDK's type definitions instead of trusting examples. The chosen model's documentation says custom temperature values are ignored. Next 16's dev server generates an AGENTS.md file by itself, which would have added an unrequested Markdown file to the repo; I disabled it in next.config.ts and added it to .gitignore. Running the review screen in a headless browser against the production build confirmed that values survive a reload and that every failure path leaves the manual form usable. Gemini's free tier lets Google use submitted content to improve its products, so the intake box warns users not to paste secrets.  
+**Stuck on:** Verifying prices and quality tiers for all 21 catalogue models needs a separate search and an official-page read per provider, which did not fit in the day alongside the intake work, so only OpenAI is verified so far and the rest moves to Phase 3. I have not yet run intake against the live Gemini API with my own key; so far it is tested with mocked model responses, and the route's error paths were exercised against the dev server. The live results and any prompt changes they cause will be recorded in PROMPTS.md.  
+**Tomorrow:** Phase 3: verify the remaining provider prices and cache and batch terms in PRICING_SOURCES.md, write MODEL_TIERS.md with a source for each placement, then build the deterministic cost engine (baseline cost, downgrade, caching, batch, routing and the committed discount in a fixed order with no double-counting) with tests, and write TESTS.md. Run the live Gemini test and send my three customer-interview notes before Phase 4.
+
 ## Assumptions and decisions
 
 - **Six-day window.** The invitation states a 21 December 2026 deadline, so I treat the window as 16 to 21 December, with Day 1 being 16 December. I began work on 17 December, so Day 1 is recorded with 0 hours and there is no commit on that date. Commits are planned for 17, 18, 19, 20 and 21 December.
@@ -22,3 +29,8 @@
 - **Deployment timing.** I chose to deploy to Vercel later in the build rather than on Day 2; I will deploy once results and reports work so the public URL, social previews and Lighthouse can be checked on the real deployment.
 - **Catalogue tiers.** The flagship / mid / small labels in the model catalogue describe a model's position within its own provider. They are not the task-specific quality tiers used for recommendations, which are defined and sourced separately in MODEL_TIERS.md.
 - **To be decided and logged during the build.** The routing split, what counts as an already-efficient setup, and the basis on which the assumed 20% committed-capacity discount is applied.
+- **Intake model.** Plain-English intake uses gemini-3.5-flash-lite (stable, structured output supported, free tier). Temperature is not set because Google documents that it is ignored on this model.
+- **Ambiguous volumes.** When a number could mean per run or per month, the intake prompt takes the lower monthly figure and marks it inferred, so savings are not overstated. The user reviews every value before calculation.
+- **Intake in production.** Until the shared Postgres rate limiter and daily budget ledger exist, the intake route fails closed in production builds and the manual form is the only input. Local development uses an in-memory limiter.
+- **Extra generated file.** Next 16 generates an AGENTS.md during development. It is disabled in next.config.ts and git-ignored so the repository only holds the Markdown files the assignment requires.
+- **Catalogue vs. prices.** Model names are verified for all 21 catalogue entries; prices are added to PRICING_SOURCES.md provider by provider, and the engine will not use a price that is not listed there as verified.
