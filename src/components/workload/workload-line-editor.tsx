@@ -13,7 +13,8 @@ import {
   type WorkloadDraft,
 } from "@/lib/workload/schema";
 import { useWorkloadStore } from "@/lib/workload/store";
-import { Field, controlClass } from "@/components/ui/field";
+import { Field, NoteTag, controlClass } from "@/components/ui/field";
+import type { FieldNote } from "@/lib/workload/notes";
 import { cn } from "@/lib/utils";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
@@ -28,10 +29,12 @@ interface Props {
   line: WorkloadDraft;
   index: number;
   canRemove: boolean;
+  reviewing?: boolean;
 }
 
-export function WorkloadLineEditor({ line, index, canRemove }: Props) {
+export function WorkloadLineEditor({ line, index, canRemove, reviewing = false }: Props) {
   const uid = useId();
+  const notes = useWorkloadStore((s) => s.notes[line.id]) ?? {};
   const { updateLine, setProvider, duplicateLine, removeLine } = useWorkloadStore.getState();
   const id = (field: string) => `${uid}-${field}`;
   const missing = missingFields(line);
@@ -49,7 +52,10 @@ export function WorkloadLineEditor({ line, index, canRemove }: Props) {
   return (
     <section
       aria-label={line.name.trim() || `Workload ${index + 1}`}
-      className="rounded-2xl border border-line bg-white p-5 shadow-[0_1px_0_rgba(15,27,45,0.04)] sm:p-7"
+      className={cn(
+        "rounded-2xl border bg-white p-5 shadow-[0_1px_0_rgba(15,27,45,0.04)] sm:p-7",
+        reviewing ? "border-brand ring-2 ring-brand/20" : "border-line",
+      )}
     >
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 flex-1 basis-64">
@@ -86,7 +92,7 @@ export function WorkloadLineEditor({ line, index, canRemove }: Props) {
       </header>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field id={id("provider")} label="Current provider">
+        <Field id={id("provider")} label="Current provider" note={notes.provider}>
           <select
             id={id("provider")}
             value={line.provider}
@@ -100,7 +106,7 @@ export function WorkloadLineEditor({ line, index, canRemove }: Props) {
             ))}
           </select>
         </Field>
-        <Field id={id("model")} label="Current model">
+        <Field id={id("model")} label="Current model" note={notes.modelId}>
           <select
             id={id("model")}
             value={line.modelId}
@@ -115,7 +121,7 @@ export function WorkloadLineEditor({ line, index, canRemove }: Props) {
           </select>
         </Field>
 
-        <Field id={id("requests")} label="Requests per month">
+        <Field id={id("requests")} label="Requests per month" note={notes.requestsPerMonth}>
           <input
             id={id("requests")}
             inputMode="numeric"
@@ -126,7 +132,7 @@ export function WorkloadLineEditor({ line, index, canRemove }: Props) {
             className={cn(controlClass, "tabular-nums")}
           />
         </Field>
-        <Field id={id("task")} label="Task type">
+        <Field id={id("task")} label="Task type" note={notes.taskType}>
           <select
             id={id("task")}
             value={line.taskType}
@@ -144,6 +150,7 @@ export function WorkloadLineEditor({ line, index, canRemove }: Props) {
         <Field
           id={id("input")}
           label="Average input tokens per request"
+          note={notes.avgInputTokens}
           hint="Rule of thumb: 1,000 tokens is about 750 English words."
         >
           <input
@@ -157,7 +164,7 @@ export function WorkloadLineEditor({ line, index, canRemove }: Props) {
             className={cn(controlClass, "tabular-nums")}
           />
         </Field>
-        <Field id={id("output")} label="Average output tokens per request">
+        <Field id={id("output")} label="Average output tokens per request" note={notes.avgOutputTokens}>
           <input
             id={id("output")}
             inputMode="numeric"
@@ -172,6 +179,9 @@ export function WorkloadLineEditor({ line, index, canRemove }: Props) {
 
       <fieldset className="mt-6">
         <legend className="mb-2 text-sm font-medium text-ink">Quality requirement</legend>
+        <div className="mb-2 empty:hidden">
+          <NoteTag note={notes.quality} />
+        </div>
         <div className="grid gap-3 sm:grid-cols-3">
           {QUALITY_REQUIREMENTS.map((q: QualityRequirement) => {
             const selected = line.quality === q;
@@ -207,6 +217,7 @@ export function WorkloadLineEditor({ line, index, canRemove }: Props) {
           label="Repeated prefix"
           hint="Share of each prompt that is identical across requests (system prompt, shared context). Needed for caching."
           value={line.repeatedPrefixPct}
+          note={notes.repeatedPrefixPct}
           onChange={(v) => updateLine(line.id, { repeatedPrefixPct: v })}
         />
         <PercentField
@@ -214,6 +225,7 @@ export function WorkloadLineEditor({ line, index, canRemove }: Props) {
           label="Can wait up to 24 hours"
           hint="Share of requests that don’t need an instant answer. Needed for batch pricing."
           value={line.batchEligiblePct}
+          note={notes.batchEligiblePct}
           onChange={(v) => updateLine(line.id, { batchEligiblePct: v })}
         />
       </div>
@@ -240,11 +252,12 @@ interface PercentProps {
   id: string;
   label: string;
   hint: string;
+  note?: FieldNote;
   value: number;
   onChange: (value: number) => void;
 }
 
-function PercentField({ id, label, hint, value, onChange }: PercentProps) {
+function PercentField({ id, label, hint, note, value, onChange }: PercentProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between">
@@ -267,6 +280,7 @@ function PercentField({ id, label, hint, value, onChange }: PercentProps) {
         onChange={(e) => onChange(Number(e.target.value))}
         className="h-11 w-full cursor-pointer accent-brand"
       />
+      <NoteTag note={note} />
       <p id={`${id}-hint`} className="text-[13px] leading-snug text-muted">
         {hint}
       </p>

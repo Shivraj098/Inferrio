@@ -1,5 +1,6 @@
 import { MAX_INPUT_CHARS, MAX_LINES, REQUEST_TIMEOUT_MS } from "./config";
-import { llmEnvelopeSchema, llmLineSchema, lineToReview, type ReviewLine } from "./output-schema";
+import type { ReviewLine } from "@/lib/workload/notes";
+import { llmEnvelopeSchema, llmLineSchema, lineToReview } from "./output-schema";
 import { normaliseDescription } from "./prompt";
 
 export type IntakeErrorCode =

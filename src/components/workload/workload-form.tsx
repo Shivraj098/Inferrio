@@ -1,18 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isComplete } from "@/lib/workload/schema";
 import { useWorkloadStore } from "@/lib/workload/store";
+import { IntakePanel } from "./intake-panel";
 import { WorkloadLineEditor } from "./workload-line-editor";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
 export function WorkloadForm() {
   const lines = useWorkloadStore((s) => s.lines);
+  const reviewIds = useWorkloadStore((s) => s.reviewIds);
   const addLine = useWorkloadStore((s) => s.addLine);
   const reset = useWorkloadStore((s) => s.reset);
+  const confirmReview = useWorkloadStore((s) => s.confirmReview);
+  const discardReview = useWorkloadStore((s) => s.discardReview);
   const [hydrated, setHydrated] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     // Restore saved lines after mount so the server and first client render match.
@@ -23,13 +29,74 @@ export function WorkloadForm() {
     return <div aria-hidden className="h-[34rem] animate-pulse rounded-2xl border border-line bg-white/60" />;
   }
 
+  const reviewing = reviewIds.length > 0;
+  const reviewLines = lines.filter((l) => reviewIds.includes(l.id));
+  const reviewReady = reviewLines.every(isComplete);
   const readyCount = lines.filter(isComplete).length;
   const totalRequests = lines.reduce((sum, l) => sum + (l.requestsPerMonth ?? 0), 0);
 
   return (
     <div className="flex flex-col gap-5">
+      <IntakePanel
+        onApplied={(_added, w) => {
+          setWarnings(w);
+          requestAnimationFrame(() => reviewHeading.current?.focus());
+        }}
+      />
+
+      {reviewing ? (
+        <section aria-labelledby="review-title" className="rounded-2xl border-2 border-brand bg-brand-wash p-5 sm:p-6">
+          <h2 id="review-title" ref={reviewHeading} tabIndex={-1} className="text-lg font-semibold tracking-tight outline-none">
+            Check what we filled in ({reviewLines.length} {reviewLines.length === 1 ? "workload" : "workloads"})
+          </h2>
+          <p className="mt-1 text-[15px] text-ink/80">
+            Tags show values we estimated or defaulted instead of values you stated. Edit anything, then confirm. Nothing is
+            calculated until you do.
+          </p>
+          {warnings.length > 0 ? (
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink/80">
+              {warnings.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+          ) : null}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={!reviewReady}
+              onClick={() => {
+                confirmReview();
+                setWarnings([]);
+              }}
+              className="h-11 rounded-lg bg-brand px-5 text-[15px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Looks right
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                discardReview();
+                setWarnings([]);
+              }}
+              className="h-11 rounded-lg border border-line bg-white px-5 text-[15px] font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Discard these
+            </button>
+            {!reviewReady ? <p className="text-sm text-ink/80">Fill in the fields tagged &ldquo;Needed&rdquo; to continue.</p> : null}
+          </div>
+        </section>
+      ) : null}
+
+      <h2 className="mt-2 text-lg font-semibold tracking-tight">Or fill in your workloads yourself</h2>
+
       {lines.map((line, index) => (
-        <WorkloadLineEditor key={line.id} line={line} index={index} canRemove={lines.length > 1} />
+        <WorkloadLineEditor
+          key={line.id}
+          line={line}
+          index={index}
+          canRemove={lines.length > 1}
+          reviewing={reviewIds.includes(line.id)}
+        />
       ))}
 
       <button
@@ -57,7 +124,9 @@ export function WorkloadForm() {
           >
             Calculate savings
           </button>
-          <p className="text-[13px] text-white/75">The cost engine arrives in the next update.</p>
+          <p className="text-[13px] text-white/75">
+            {reviewing ? "Confirm the review above first." : "The cost engine arrives in the next update."}
+          </p>
         </div>
       </div>
 
@@ -68,6 +137,7 @@ export function WorkloadForm() {
           onClick={() => {
             if (confirmingReset) {
               reset();
+              setWarnings([]);
               setConfirmingReset(false);
             } else {
               setConfirmingReset(true);

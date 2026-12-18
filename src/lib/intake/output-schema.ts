@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { MODELS, PROVIDER_IDS, defaultModelFor, findModel, type ProviderId } from "@/lib/catalog/models";
+import type { FieldNote, FieldNotes, ReviewLine } from "@/lib/workload/notes";
 import {
   QUALITY_REQUIREMENTS,
   TASK_TYPES,
   createDraft,
   type QualityRequirement,
   type TaskType,
-  type WorkloadDraft,
 } from "@/lib/workload/schema";
 import { MAX_LINES } from "./config";
 
@@ -136,34 +136,6 @@ export const GEMINI_RESPONSE_SCHEMA = {
 // ---------------------------------------------------------------------------
 // Conversion to editable drafts
 // ---------------------------------------------------------------------------
-
-export type DraftFieldKey =
-  | "provider"
-  | "modelId"
-  | "taskType"
-  | "quality"
-  | "requestsPerMonth"
-  | "avgInputTokens"
-  | "avgOutputTokens"
-  | "repeatedPrefixPct"
-  | "batchEligiblePct";
-
-/**
- * Attached to a draft field the user has not yet confirmed.
- *  - inferred: the model estimated it from hints in the description
- *  - default:  nothing was said, so a safe default was filled in
- *  - missing:  nothing was said and there is no safe default (user must enter it)
- */
-export interface FieldNote {
-  kind: "inferred" | "default" | "missing";
-  reason: string;
-}
-export type FieldNotes = Partial<Record<DraftFieldKey, FieldNote>>;
-
-export interface ReviewLine {
-  draft: WorkloadDraft;
-  notes: FieldNotes;
-}
 
 const NOT_STATED = "Not stated in your description.";
 
