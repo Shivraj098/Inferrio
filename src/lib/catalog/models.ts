@@ -2,9 +2,9 @@
  * Model catalogue: identities only.
  *
  * Verified against each provider's official pricing/model pages on 2026-12-17.
- * Prices, cache/batch terms and per-task quality tiers are attached in a later
- * phase (see PRICING_SOURCES.md and MODEL_TIERS.md); nothing here is used for
- * cost maths.
+ * Prices, cache/batch terms and per-task quality tiers live in
+ * src/lib/engine/pricing.ts and tiers.ts (documented in PRICING_SOURCES.md and
+ * MODEL_TIERS.md); nothing here is used for cost maths.
  *
  * `tier` is a coarse position inside the provider's own line-up
  * (flagship / mid / small). It is NOT the task-specific quality tier used for

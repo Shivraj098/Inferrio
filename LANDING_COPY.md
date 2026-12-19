@@ -1,6 +1,6 @@
 # Landing Copy
 
-> **Status (end of Day 2):** the hero headline, subheadline, primary CTA and form labels below are live on the page. The social-proof block and FAQ are written here and are added to the page in a later phase, together with the results experience. This file is updated whenever the page copy changes.
+> **Status:** the hero headline, subheadline, primary CTA and form labels below are live on the page. The social-proof block and FAQ are written here and will be added to the page together with the results experience. This file is updated whenever the page copy changes.
 
 ## Hero headline (7 words)
 

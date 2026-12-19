@@ -2,7 +2,7 @@
 
 Inferrio is a single Next.js application (a modular monolith). The browser holds the form; server routes handle the LLM, the database and email; the cost engine is plain deterministic TypeScript with no AI in the maths.
 
-> **Status (Day 3):** the form, persisted store, workload schema, model catalogue (names only), plain-English intake route, output validation, review screen and CI are built. The cost engine, results, persistence, leads and the shared rate limiter and budget ledger are the agreed design and are marked *planned* until built. This document is updated at the end of each phase.
+> **Status (19 Dec 2026):** the form, persisted store, workload schema, model catalogue, plain-English intake route, output validation, review screen, the deterministic cost engine and CI are built. Results, persistence, leads and the shared rate limiter and budget ledger are the agreed design and are marked *planned* until built. This document is updated as each part lands.
 
 ## System diagram
 
@@ -28,13 +28,31 @@ flowchart TD
 ## Data flow: plain English to final report
 
 1. **Input.** The visitor either fills the manual form or types a description such as "a support bot on a flagship model, 40k chats a month, plus a nightly job that tags 200k tickets". The manual form always works, with or without AI. *Built.*
-2. **Guards.** The intake route checks the maximum input length, the per-IP rate limit and the global daily budget before any model call. If the budget mechanism is unavailable, intake fails closed and the user is sent to the manual form. *Input-length limit built. Per-IP and daily limits are built as an in-memory limiter for local development only; in production the intake route fails closed until the shared Postgres limiter and budget ledger are built (Phase 5).*
+2. **Guards.** The intake route checks the maximum input length, the per-IP rate limit and the global daily budget before any model call. If the budget mechanism is unavailable, intake fails closed and the user is sent to the manual form. *Input-length limit built. Per-IP and daily limits are built as an in-memory limiter for local development only; in production the intake route fails closed until the shared Postgres limiter and budget ledger are built.*
 3. **Extraction.** The server asks Gemini (`gemini-3.5-flash-lite`) for structured JSON describing workload lines, with a 20 second timeout. *Built.*
 4. **Validation.** The response is parsed and validated against the same Zod schema the manual form uses. Anything invalid is rejected, never patched silently. Each field arrives with a `basis` (stated, inferred or unknown), so guessed values are flagged. *Built.*
 5. **Review.** The user sees every extracted field, edits it and confirms. No cost is calculated before this step. Estimated, defaulted and missing values are tagged, and the user cannot confirm until required fields are filled. *Built.*
-6. **Calculation.** The deterministic engine computes current cost, then applies levers in a fixed order (model downgrade, then caching, batch and routing on what remains, then the assumed 20% committed discount), so savings are never double-counted. The order and reasons are shown to the user. *Planned (Phase 3).*
-7. **Results.** Headline numbers, per-line breakdown, top three options, a lever chart, and the over-$1,000 / under-$50 branches. *Planned (Phase 4).*
-8. **Save and share.** The report is stored with an unguessable identifier. The public page and Open Graph image are generated from an allowlisted subset of fields only; email and company name are never included. Email capture happens after results. *Planned (Phases 4 and 5).*
+6. **Calculation.** The deterministic engine computes current cost, then applies levers in a fixed order (model downgrade, then caching, batch and routing on what remains, then the assumed 20% committed discount), so savings are never double-counted. The order and reasons are shown to the user. *Planned (planned).*
+7. **Results.** Headline numbers, per-line breakdown, top three options, a lever chart, and the over-$1,000 / under-$50 branches. *Planned (planned).*
+8. **Save and share.** The report is stored with an unguessable identifier. The public page and Open Graph image are generated from an allowlisted subset of fields only; email and company name are never included. Email capture happens after results. *Planned (planned).*
+
+## The cost engine
+
+The engine (`src/lib/engine/`) is plain TypeScript with no AI in it. Given a validated workload line it returns the current monthly cost, the recommended change, each lever's contribution and the top three alternatives.
+
+**Order of levers, and why.** Each step is measured against the cost left by the step before, so the contributions add up exactly to the total saving and nothing is counted twice.
+
+1. **Downgrade.** The line moves to the cheapest model, after caching and batch, whose quality tier meets the user's requirement and whose list price is no higher than today's. Model choice comes first because every other price depends on which model serves the traffic: caching saved on a model that has just been replaced would not be real.
+2. **Routing.** If the requirement allows, an assumed share of easy requests goes to a smaller model that is cheaper at list price, and the rest stays on the recommended model. The share depends on the task (60% for classification and extraction down to 10% for agentic work) and is a stated judgement. Routing and downgrade overlap on the same traffic, so routing is applied only to what the downgrade leaves. Workloads that must stay frontier are never routed.
+3. **Caching.** Applied to the final traffic mix using each model's own cache read and write prices, and only where a verified cache price exists and the repeated prefix is long enough.
+4. **Batch.** Applied to the share of requests that can wait, after caching. It is stacked on cached prices only where the provider says it stacks.
+5. **Committed capacity.** Meterline's assumed flat 20% discount comes last, on what remains. It is shown separately because it is an assumption from the assignment brief, not a provider price.
+
+**Quality tiers.** A model's tier for a task comes from its class and a task matrix (`MODEL_TIERS.md`). Only models whose placement rests on a benchmark score or the provider's own documentation are ever recommended.
+
+**Verdict.** Savings strictly above $1,000 a month are "high"; strictly below $50, or a setup where no lever other than the committed discount helps, are "low" and reported honestly; anything between is unremarkable and gets no special message.
+
+**Testing.** `TESTS.md` lists every test. The engine is checked on hand-calculated examples and on 400 random workloads for properties that must always hold: contributions sum to the saving, no lever is negative, costs scale with volume, and frontier lines never leave the frontier tier.
 
 ## Why this stack
 

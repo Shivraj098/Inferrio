@@ -4,7 +4,7 @@ Inferrio is a free web tool that shows engineers and founders what their LLM API
 
 **Deployed URL:** not deployed yet. This section will link the live site before submission.
 
-> **Status (Day 3, 18 Dec 2026):** workload input with reload persistence, plain-English intake with a review step, the model catalogue (names only) and CI are built. The cost engine, results page, saved reports, lead capture and the shared abuse protection are in progress. This README is completed during the final phase.
+> **Status (19 Dec 2026):** workload input with reload persistence, plain-English intake with a review step, and the deterministic cost engine (verified prices for 21 models across six providers, quality tiers, and the caching, batch, routing and committed-discount levers) are built and tested. The results page, saved reports, lead capture and the shared abuse protection are still to come. This README is completed at the end.
 
 ## Screenshots and demo
 
@@ -31,18 +31,20 @@ npm test
 npm run build
 ```
 
+`npm test` runs every automated test, including the cost-engine invariants and a check that `PRICING_SOURCES.md` and `MODEL_TIERS.md` match the data in the code. See `TESTS.md` for the full list.
+
 ### Environment variables
 
 Copy `.env.example` to `.env.local` for local development. Real values are never committed. Variables without the `NEXT_PUBLIC_` prefix are server-only.
 
-| Variable | Needed from | Purpose |
+| Variable | Used for | Notes |
 |---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | Phase 4 | Public origin used for report links and Open Graph URLs |
+| `NEXT_PUBLIC_SITE_URL` | Report links and Open Graph URLs | Public origin of the deployed site |
 | `GEMINI_API_KEY` | Plain-English intake | Server-side only. Optional: without it the manual form is used |
 | `GEMINI_MODEL` | Optional | Overrides the default `gemini-3.5-flash-lite` |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Phase 4 | Reports, leads, rate limits and the daily LLM budget ledger (server-side only) |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Phase 5 | Transactional email with the report link |
-| `IP_HASH_SALT` | Phase 5 | Salt for hashing client IPs before storing rate-limit data |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Reports, leads, rate limits and the daily LLM budget ledger | Server-side only; not needed yet |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Transactional email with the report link | Server-side only; not needed yet |
+| `IP_HASH_SALT` | Hashing client IPs before they are used for rate limiting | Any long random string |
 
 ### Deploy
 
@@ -53,7 +55,7 @@ Deployment instructions (Vercel project settings and environment variables) are 
 1. **One Next.js application instead of a separate backend.** The API routes, server-side Gemini calls and pages live in one deployable unit. The cost is that heavy background work would need to move out later, which is acceptable for an MVP with a few thousand reports a day at most.
 2. **Postgres, not Redis, for rate limiting and the daily LLM budget.** Supabase Postgres is already needed for reports and leads, so atomic counters and a budget ledger there avoid a second service and a second set of credentials. The trade-off is more write load on the database than a dedicated cache would cause.
 3. **Form state lives in the browser and is repaired on load.** Entries persist in `localStorage` so nothing is sent to a server before the user asks. Because stored data can be stale or corrupted, every restore runs through a sanitiser that falls back to safe defaults rather than crashing the form.
-4. **Self-hosted font package instead of a Google Fonts request.** Bundling the typeface keeps the build independent of an external service and avoids a blocking third-party request, which helps the mobile Lighthouse score. It adds a small dependency.
+4. **Only recommend models whose quality placement has a public source.** The engine could suggest any cheap model, but a saving built on a guess about quality is not defensible. Each model's tier rests on a benchmark score or the provider's own documentation, and placements that are judgement alone are never recommended. The trade-off is a shorter list of suggestions for providers with less public evidence.
 5. **Hand-built form controls on native elements.** Native selects, radios and range inputs give accessibility and mobile behaviour for free and keep the JavaScript small. The trade-off is less visual polish than a component library would give out of the box.
 
 ## Tech stack

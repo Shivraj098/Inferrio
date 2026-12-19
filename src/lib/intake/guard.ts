@@ -77,7 +77,7 @@ let devGuard: IntakeGuard | undefined;
 
 /**
  * Production fails closed until the shared Postgres-backed limiter and daily
- * budget ledger exist (planned for the abuse-protection phase). Plain-English
+ * budget ledger exist (planned). Plain-English
  * intake is simply off there; the manual form is unaffected.
  */
 export function getIntakeGuard(env: Record<string, string | undefined> = process.env): IntakeGuard {

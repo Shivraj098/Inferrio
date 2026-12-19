@@ -2,7 +2,7 @@
 
 The plain-English intake is the only place Inferrio calls an LLM. Cost calculation, model recommendations and savings are deterministic code and never use a model.
 
-> **Status (Day 3):** the prompt, schema and validation below are implemented and unit-tested with a mocked model. The live-model test log at the end is filled in from real runs against the Gemini API. Everything under "Design" describes decisions made before those runs; the section "What changed after live testing" only records things that actually happened.
+> **Status (19 Dec 2026):** the prompt, schema and validation below are implemented and unit-tested with a mocked model. The live-model test log at the end is filled in from real runs against the Gemini API. The section "What changed after live testing" only records things that actually happened.
 
 ## Model and call settings
 
