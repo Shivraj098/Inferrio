@@ -90,7 +90,7 @@ describe("cost engine pipeline", () => {
     expect(result.routedModelId).not.toBeNull();
     expect(result.easyShare).toBe(0.4);
     expect(result.contributions.routing).toBeGreaterThan(0);
-    expect(result.reason).toMatch(/40% of easy requests/);
+    expect(result.reason).toMatch(/about 40% of requests are assumed easy/);
   });
 
   it("says so honestly when a setup is already efficient and invents no savings beyond the committed discount", () => {

@@ -1,5 +1,16 @@
+import { HomeFlow } from "@/components/home-flow";
 import { APP_NAME } from "@/lib/brand";
-import { WorkloadForm } from "@/components/workload/workload-form";
+
+function Hero() {
+  return (
+    <section className="pb-10 pt-14 sm:pt-20">
+      <h1 className="text-balance text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl">See what your LLM bill should cost.</h1>
+      <p className="mt-5 max-w-xl text-pretty text-lg leading-relaxed text-muted">
+        Describe your workloads, get a line-by-line breakdown of cheaper models, caching and batch savings. No signup until you see results.
+      </p>
+    </section>
+  );
+}
 
 export default function HomePage() {
   return (
@@ -14,20 +25,8 @@ export default function HomePage() {
         <p className="text-xl font-semibold tracking-tight">{APP_NAME}</p>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl px-5 pb-24 sm:px-6">
-        <section className="pb-10 pt-14 sm:pt-20">
-          <h1 className="text-balance text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl">
-            See what your LLM bill should cost.
-          </h1>
-          <p className="mt-5 max-w-xl text-pretty text-lg leading-relaxed text-muted">
-            Describe your workloads, get a line-by-line breakdown of cheaper models, caching and batch savings. No
-            signup until you see results.
-          </p>
-        </section>
-
-        <section id="workloads" aria-label="Your workloads" className="scroll-mt-6">
-          <WorkloadForm />
-        </section>
+      <main className="mx-auto w-full max-w-3xl px-5 pb-24 pt-2 sm:px-6">
+        <HomeFlow hero={<Hero />} />
       </main>
     </>
   );

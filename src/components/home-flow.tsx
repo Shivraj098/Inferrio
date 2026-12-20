@@ -1,0 +1,60 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { analyzeWorkloads, type WorkloadAnalysis } from "@/lib/engine/analyze";
+import { PRICING_CHECKED } from "@/lib/engine/pricing";
+import type { LineMeta } from "@/lib/report/view-model";
+import type { ValidWorkloadLine } from "@/lib/workload/schema";
+import { metasFromLines, ResultsView } from "./results/results-view";
+import { WorkloadForm } from "./workload/workload-form";
+
+interface Computed {
+  analysis: WorkloadAnalysis;
+  metas: LineMeta[];
+  lines: ValidWorkloadLine[];
+}
+
+/** Holds the one decision the page makes: show the form, or show the report for what was entered. */
+export function HomeFlow({ hero }: { hero: ReactNode }) {
+  const [computed, setComputed] = useState<Computed | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (!computed) return;
+    window.scrollTo({ top: 0 });
+    heading.current?.focus();
+  }, [computed]);
+
+  if (computed) {
+    return (
+      <ResultsView
+        analysis={computed.analysis}
+        metas={computed.metas}
+        pricingChecked={PRICING_CHECKED}
+        headingRef={heading}
+        toolbar={
+          <div>
+            <button
+              type="button"
+              onClick={() => setComputed(null)}
+              className="h-11 rounded-lg border border-line bg-white px-4 text-[15px] font-medium text-ink hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Edit workloads
+            </button>
+          </div>
+        }
+      />
+    );
+  }
+
+  return (
+    <>
+      {hero}
+      <section id="workloads" aria-label="Your workloads" className="scroll-mt-6">
+        <WorkloadForm
+          onCalculate={(lines) => setComputed({ analysis: analyzeWorkloads(lines), metas: metasFromLines(lines), lines })}
+        />
+      </section>
+    </>
+  );
+}

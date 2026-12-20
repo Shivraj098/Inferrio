@@ -1,14 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { isComplete } from "@/lib/workload/schema";
+import { isComplete, workloadLineSchema, type ValidWorkloadLine } from "@/lib/workload/schema";
 import { useWorkloadStore } from "@/lib/workload/store";
 import { IntakePanel } from "./intake-panel";
 import { WorkloadLineEditor } from "./workload-line-editor";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
-export function WorkloadForm() {
+interface Props {
+  onCalculate: (lines: ValidWorkloadLine[]) => void;
+}
+
+export function WorkloadForm({ onCalculate }: Props) {
   const lines = useWorkloadStore((s) => s.lines);
   const reviewIds = useWorkloadStore((s) => s.reviewIds);
   const addLine = useWorkloadStore((s) => s.addLine);
@@ -33,6 +37,7 @@ export function WorkloadForm() {
   const reviewLines = lines.filter((l) => reviewIds.includes(l.id));
   const reviewReady = reviewLines.every(isComplete);
   const readyCount = lines.filter(isComplete).length;
+  const canCalculate = !reviewing && readyCount === lines.length;
   const totalRequests = lines.reduce((sum, l) => sum + (l.requestsPerMonth ?? 0), 0);
 
   return (
@@ -119,13 +124,14 @@ export function WorkloadForm() {
         <div className="flex flex-col items-end gap-1.5">
           <button
             type="button"
-            disabled
-            className="h-11 cursor-not-allowed rounded-lg bg-white/15 px-5 text-[15px] font-semibold text-white/70"
+            disabled={!canCalculate}
+            onClick={() => onCalculate(lines.map((l) => workloadLineSchema.parse(l)))}
+            className="h-11 rounded-lg bg-white px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-white/15 disabled:text-white/70"
           >
             Calculate savings
           </button>
           <p className="text-[13px] text-white/75">
-            {reviewing ? "Confirm the review above first." : "The cost engine arrives in the next update."}
+            {reviewing ? "Confirm the review above first." : readyCount < lines.length ? "Fill in every workload to calculate." : "Free, and no signup needed."}
           </p>
         </div>
       </div>

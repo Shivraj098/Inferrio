@@ -176,7 +176,7 @@ export function analyzeLine(line: ValidWorkloadLine): LineAnalysis {
   if (line.repeatedPrefixPct > 0 && contributions.caching <= EPS) {
     notes.push(
       prefixTokens < MIN_CACHEABLE_PREFIX_TOKENS
-        ? `Caching skipped: the repeated prefix (about ${Math.round(prefixTokens)} tokens) is below the ${MIN_CACHEABLE_PREFIX_TOKENS}-token minimum we assume.`
+        ? `Caching skipped: the repeated prefix (about ${Math.round(prefixTokens)} tokens) is below the ${MIN_CACHEABLE_PREFIX_TOKENS.toLocaleString("en-US")}-token minimum we assume.`
         : `Caching saves nothing here: ${label(routedId ?? recommendedId)} has no verified cache price.`,
     );
   }
@@ -247,16 +247,17 @@ function reasonFor(
   if (nonCommitted <= EPS) {
     return "Already efficient: no cheaper suitable model, caching or batch option lowers this line's cost, so the only saving left is the assumed committed discount.";
   }
-  const pct = baseline > 0 ? pctText(1 - optimized / baseline) : "about 0%";
-  const parts: string[] = [];
+  // Says why, not what: the action itself is shown separately as the headline.
+  const why: string[] = [];
   if (recommendedId !== line.modelId) {
-    parts.push(`move to ${label(recommendedId)}, rated tier ${tierOf(recommendedId, line.taskType)} for ${task} (your requirement allows up to tier ${allowedTier})`);
+    why.push(`${label(recommendedId)} is rated tier ${tierOf(recommendedId, line.taskType)} for ${task}, which your requirement allows (up to tier ${allowedTier})`);
   }
-  if (routedId) parts.push(`send about ${Math.round(easyShare * 100)}% of easy requests to ${label(routedId)}`);
-  if (c.caching > EPS) parts.push("cache the repeated prefix");
-  if (c.batch > EPS) parts.push("batch the requests that can wait");
-  const head = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0]!;
-  return `${head.charAt(0).toUpperCase()}${head.slice(1)}. In total, including the assumed 20% committed discount, that is ${pct} below the ${usd(baseline)} a month you pay now.`;
+  if (routedId) why.push(`about ${Math.round(easyShare * 100)}% of requests are assumed easy enough for ${label(routedId)}`);
+  if (c.caching > EPS) why.push("the repeated part of each prompt can be cached");
+  if (c.batch > EPS) why.push("some requests can wait up to 24 hours");
+  const joined = why.length > 1 ? `${why.slice(0, -1).join(", ")} and ${why[why.length - 1]}` : why[0]!;
+  const pct = baseline > 0 ? pctText(1 - optimized / baseline) : "about 0%";
+  return `${joined.charAt(0).toUpperCase()}${joined.slice(1)}, which in total, including the assumed 20% committed discount, is ${pct} below the ${usd(baseline)} a month you pay now.`;
 }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);

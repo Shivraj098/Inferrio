@@ -23,6 +23,9 @@ export interface ModelPricing {
 }
 
 const CHECKED = "2026-12-18";
+
+/** The date the price table was last checked against the providers' pages. */
+export const PRICING_CHECKED = CHECKED;
 const OPENAI = "https://developers.openai.com/api/docs/pricing";
 const ANTHROPIC = "https://platform.claude.com/docs/en/about-claude/pricing";
 const GOOGLE = "https://aistudio.google.com/docs/pricing";
