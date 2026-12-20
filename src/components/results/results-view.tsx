@@ -17,9 +17,13 @@ interface Props {
   /** Shown under the headline numbers, e.g. the share control. */
   actions?: ReactNode;
   headingRef?: React.Ref<HTMLHeadingElement>;
+  /** Public reports hide the next-step panel, which is for the report's owner. */
+  showVerdict?: boolean;
+  title?: string;
+  footer?: ReactNode;
 }
 
-export function ResultsView({ analysis, metas, pricingChecked, toolbar, actions, headingRef }: Props) {
+export function ResultsView({ analysis, metas, pricingChecked, toolbar, actions, headingRef, showVerdict = true, title = "Your LLM cost report", footer }: Props) {
   const showTotals = analysis.lines.length > 1;
   return (
     <div className="flex flex-col gap-8">
@@ -27,7 +31,7 @@ export function ResultsView({ analysis, metas, pricingChecked, toolbar, actions,
 
       <section aria-labelledby="results-title">
         <h1 id="results-title" ref={headingRef} tabIndex={-1} className="mb-4 text-3xl font-bold tracking-tight outline-none sm:text-4xl">
-          Your LLM cost report
+          {title}
         </h1>
         <dl className="grid gap-px overflow-hidden rounded-2xl bg-white/15 bg-ink text-white sm:grid-cols-3">
           <div className="bg-ink px-6 py-6">
@@ -55,7 +59,7 @@ export function ResultsView({ analysis, metas, pricingChecked, toolbar, actions,
         {actions ? <div className="mt-4">{actions}</div> : null}
       </section>
 
-      <VerdictPanel verdict={analysis.verdict} alreadyEfficient={analysis.alreadyEfficient} savingsMonthly={analysis.savingsMonthly} />
+      {showVerdict ? <VerdictPanel verdict={analysis.verdict} alreadyEfficient={analysis.alreadyEfficient} savingsMonthly={analysis.savingsMonthly} /> : null}
 
       {showTotals && !analysis.alreadyEfficient ? (
         <section aria-labelledby="totals-title" className="rounded-2xl border border-line bg-white p-5 sm:p-7">
@@ -96,6 +100,7 @@ export function ResultsView({ analysis, metas, pricingChecked, toolbar, actions,
           </p>
         </div>
       </details>
+      {footer}
     </div>
   );
 }

@@ -6,9 +6,11 @@ import { PRICING_CHECKED } from "@/lib/engine/pricing";
 import type { LineMeta } from "@/lib/report/view-model";
 import type { ValidWorkloadLine } from "@/lib/workload/schema";
 import { metasFromLines, ResultsView } from "./results/results-view";
+import { ShareControl } from "./results/share-control";
 import { WorkloadForm } from "./workload/workload-form";
 
 interface Computed {
+  runId: number;
   analysis: WorkloadAnalysis;
   metas: LineMeta[];
   lines: ValidWorkloadLine[];
@@ -18,6 +20,7 @@ interface Computed {
 export function HomeFlow({ hero }: { hero: ReactNode }) {
   const [computed, setComputed] = useState<Computed | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const runs = useRef(0);
 
   useEffect(() => {
     if (!computed) return;
@@ -32,6 +35,7 @@ export function HomeFlow({ hero }: { hero: ReactNode }) {
         metas={computed.metas}
         pricingChecked={PRICING_CHECKED}
         headingRef={heading}
+        actions={<ShareControl key={computed.runId} lines={computed.lines} />}
         toolbar={
           <div>
             <button
@@ -52,7 +56,7 @@ export function HomeFlow({ hero }: { hero: ReactNode }) {
       {hero}
       <section id="workloads" aria-label="Your workloads" className="scroll-mt-6">
         <WorkloadForm
-          onCalculate={(lines) => setComputed({ analysis: analyzeWorkloads(lines), metas: metasFromLines(lines), lines })}
+          onCalculate={(lines) => setComputed({ runId: ++runs.current, analysis: analyzeWorkloads(lines), metas: metasFromLines(lines), lines })}
         />
       </section>
     </>

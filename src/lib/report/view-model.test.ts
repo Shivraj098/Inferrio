@@ -30,3 +30,21 @@ describe("results view-model", () => {
     expect(remaining).toEqual([...remaining].sort((a, b) => b - a));
   });
 });
+
+import { analyzeWorkloads } from "@/lib/engine/analyze";
+import { describeSavings } from "./view-model";
+
+describe("share headline", () => {
+  const mk = (o: Partial<ValidWorkloadLine>) => ({ ...createDraft("l"), modelId: "openai-gpt-6-3-astra", requestsPerMonth: 40_000, avgInputTokens: 3_000, avgOutputTokens: 400, ...o }) as ValidWorkloadLine;
+
+  it("states the annual saving, or says honestly that a setup is already efficient", () => {
+    const saving = describeSavings(analyzeWorkloads([mk({ quality: "good_enough" })]));
+    expect(saving.headline).toMatch(/^Could save \$[\d,]+ a year$/);
+    expect(saving.detail).toMatch(/1 workload/);
+
+    const efficient = describeSavings(
+      analyzeWorkloads([mk({ modelId: "groq-gpt-oss-20b", quality: "cheapest", taskType: "classification_extraction", avgInputTokens: 200, avgOutputTokens: 20 })]),
+    );
+    expect(efficient.headline).toBe("Already efficient");
+  });
+});

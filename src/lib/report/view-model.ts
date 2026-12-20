@@ -1,5 +1,6 @@
 import { findModel } from "@/lib/catalog/models";
-import type { LineAnalysis } from "@/lib/engine/analyze";
+import type { LineAnalysis, WorkloadAnalysis } from "@/lib/engine/analyze";
+import { formatUsd } from "@/lib/format";
 
 const label = (id: string) => findModel(id)?.label ?? id;
 
@@ -69,4 +70,16 @@ export function waterfallSteps(
     out.push({ ...step, remainingAfter: baseline > 0 ? Math.max(0, remaining / baseline) : 0 });
   }
   return out;
+}
+
+/** The one-line story of a report, shared by the page metadata and the social preview image. */
+export function describeSavings(a: WorkloadAnalysis): { headline: string; detail: string } {
+  const count = `${a.lines.length} ${a.lines.length === 1 ? "workload" : "workloads"}`;
+  if (a.alreadyEfficient) {
+    return { headline: "Already efficient", detail: `${formatUsd(a.baselineMonthly)} a month across ${count}, with no cheaper suitable option found` };
+  }
+  return {
+    headline: `Could save ${formatUsd(a.savingsAnnual)} a year`,
+    detail: `${formatUsd(a.baselineMonthly)} a month down to ${formatUsd(a.optimizedMonthly)} across ${count}`,
+  };
 }
