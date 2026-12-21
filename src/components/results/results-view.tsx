@@ -37,7 +37,7 @@ export function ResultsView({ analysis, metas, pricingChecked, toolbar, actions,
         <h1 id="results-title" ref={headingRef} tabIndex={-1} className="mb-4 text-3xl font-bold tracking-tight outline-none sm:text-4xl">
           {title}
         </h1>
-        <dl className="grid gap-px overflow-hidden rounded-2xl bg-white/15 bg-ink text-white sm:grid-cols-3">
+        <dl className="grid gap-px overflow-hidden rounded-2xl bg-ink text-white sm:grid-cols-3">
           <div className="bg-ink px-6 py-6">
             <dt className="text-sm text-white/75">You spend today</dt>
             <dd className="mt-1 text-4xl font-bold tabular-nums tracking-tight">
@@ -90,7 +90,7 @@ export function ResultsView({ analysis, metas, pricingChecked, toolbar, actions,
         </summary>
         <div className="mt-4 space-y-3 text-[15px] leading-relaxed text-ink/85">
           <p>
-            Prices are each provider&rsquo;s published list prices, checked on {pricingChecked}. The steps are applied in this order, each on what the previous step left, so
+            The pricing catalogue was last reviewed on {pricingChecked}; individual provider check dates are in PRICING_SOURCES.md. The steps are applied in this order, each on what the previous step left, so
             no saving is counted twice: a cheaper model that meets your quality requirement, routing an easy share of requests to a smaller model, prompt caching,
             batch pricing for requests that can wait, then an assumed {Math.round(COMMITTED_DISCOUNT * 100)}% committed-capacity discount.
           </p>

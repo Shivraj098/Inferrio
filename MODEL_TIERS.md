@@ -51,14 +51,19 @@ Evidence strength is one of: **measured** (an independent benchmark score was re
 | Gemini 4 Hydrogen (`google-gemini-4-hydrogen`) | Strong | provider-positioning | Google positions it as cutting-edge intelligence with speed and efficiency for everyday coding and agentic work, below Neon. No independent score was read. | https://aistudio.google.com/docs/pricing |
 | Gemini 3.5 Flash-Lite (`google-gemini-3-5-flash-lite`) | Efficient | provider-positioning | Google describes it as cost-efficient, optimised for high-volume agentic tasks, translation and simple data processing. | https://aistudio.google.com/docs/pricing |
 | Mistral Large 4 (`mistral-large-4`) | Strong | judgement | Mistral lists it as its flagship generalist model, but no independent score was read; placed in the strong class on its flagship status and price. | https://docs.mistral.ai/inference/pricing |
-| Mistral Medium 3.5 (`mistral-medium-3-5`) | Strong | provider-positioning | Mistral positions it for long-horizon tasks, tool calling and agentic coding. No independent score was read. | https://mistral.ai/pricing/api/ |
-| Mistral Small 4 (`mistral-small-4`) | Efficient | judgement | Mistral lists it as a lightweight multimodal model; no independent score was read. | https://mistral.ai/pricing/api/ |
+| Ministral 3 14B (`mistral-ministral-3-14b`) | Efficient | provider-positioning | Mistral positions it as an edge-focused model. It is treated conservatively as efficient rather than frontier general-purpose quality. | https://docs.mistral.ai/models/model-cards/ministral-3-14b-25-12 |
+| Mistral Small 4 (`mistral-small-4`) | Efficient | judgement | Mistral describes it as a hybrid instruct-and-reasoning multimodal model; no independent task-specific score was read, so it is not automatically recommended. | https://docs.mistral.ai/models/mistral-small-4-0-26-03 |
 | Ministral 3 3B (`mistral-ministral-3-3b`) | Micro | provider-positioning | Mistral positions the Ministral 3 family as lightweight, edge-class models; the 3B is its smallest. | https://mistral.ai/pricing/api/ |
 | DeepSeek V4 Pro (`deepseek-v4-pro`) | Efficient | measured | Artificial Analysis Intelligence Index v5: 23 at maximum effort, in the same range as the efficient models and well below the frontier group, despite the "Pro" name. | https://artificialanalysis.ai/leaderboards/models |
-| DeepSeek V4.1 Flash (`deepseek-flash`) | Efficient | judgement | DeepSeek's smaller current model, priced below V4 Pro; no independent score for this version was read. | https://api-docs.deepseek.com/quick_start/pricing |
+| DeepSeek V4.1 Flash-1214 (`deepseek-flash`) | Efficient | provider-positioning | The 2026-12-14 release reports stronger agentic capability and task-specific coding/agent benchmark results; the class remains conservative for general recommendations. | https://api-docs.deepseek.com/updates/<br>https://api-docs.deepseek.com/news/news261214/ |
 | Qwen 3.8 27B (Groq) (`groq-qwen3-8-27b`) | Efficient | judgement | A 27B open-weight model that Groq serves as a preview; no independent score was read. | https://console.groq.com/docs/models |
 | GPT-OSS 120B (Groq) (`groq-gpt-oss-120b`) | Efficient | judgement | An open-weight model of about 120B parameters served by Groq; no independent score was read. | https://console.groq.com/docs/models |
 | GPT-OSS 20B (Groq) (`groq-gpt-oss-20b`) | Micro | judgement | An open-weight model of about 20B parameters, the smaller of Groq's two GPT-OSS models; no independent score was read. | https://console.groq.com/docs/models |
+
+## Provider catalogue limitations
+
+- **DeepSeek exposes only two current API model choices in its official model/pricing documentation:** V4 Pro and V4.1 Flash. The catalogue includes both and does not invent a third model to fill a mid-tier slot. This is a provider limitation against the assignment's three-tier-per-provider target and is disclosed rather than hidden.
+- Mistral Medium 3.5 is deprecated (since 2026-10-31; retirement 2027-04-30) and has been replaced by the current Ministral 3 14B model in this catalogue.
 
 ## Where judgement was used, and what the evidence does not show
 
@@ -66,5 +71,5 @@ Evidence strength is one of: **measured** (an independent benchmark score was re
 - **The frontier class spans a few points.** Claude Fable 5.2 scores 65, GPT-6.3 Astra 64, Gemini 4 Neon 62, Gemini 4 Carbon 60 and Claude Opus 5.5 59 on that index. They are all treated as tier 1 on every task, so a frontier line can be moved between them; a difference of a few index points may still matter for a particular prompt.
 - **One index is not every task.** The Intelligence Index is a broad measure and does not rate classification, summarisation or retrieval answers separately. The per-task part of the matrix is judgement.
 - **DeepSeek V4 Pro is placed in the efficient class on its measured score** (23 at maximum effort, in the range of the other efficient models), even though its name suggests a larger tier.
-- **Judgement-only placements:** Mistral Large 4, Claude Haiku 5.5, Mistral Small 4, DeepSeek V4.1 Flash, GPT-OSS 120B (Groq), Qwen 3.8 27B (Groq), GPT-OSS 20B (Groq). They are never recommended by the tool until a public source for their placement is added.
+- **Judgement-only placements:** Mistral Large 4, Claude Haiku 5.5, Mistral Small 4, GPT-OSS 120B (Groq), Qwen 3.8 27B (Groq), GPT-OSS 20B (Groq). They are never recommended by the tool until a public source for their placement is added.
 - **Scores change.** Rankings were read in December 2026 and will move; this file should be re-checked whenever pricing is re-checked.

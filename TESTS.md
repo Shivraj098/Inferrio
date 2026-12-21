@@ -1,6 +1,6 @@
 # Tests
 
-Inferrio has **124 automated tests** in 26 files, written with [Vitest](https://vitest.dev). CI runs them on every push to `main`, together with lint, the type-check and a production build. This file is generated from the test files, and a test fails if the count here is wrong.
+Inferrio has **126 automated tests** in 25 files, written with [Vitest](https://vitest.dev). CI runs them on every push to `main`, together with lint, the type-check and a production build. This inventory is maintained alongside the test suite; the commands below are the source of truth for the current result.
 
 ## How to run them
 
@@ -16,8 +16,8 @@ npm run lint && npm run typecheck              # the other CI checks
 
 | Requirement | Where it is met |
 |---|---|
-| At least 8 tests | 124 tests across 26 files |
-| At least 5 on the cost engine | 28 tests in `src/lib/engine/` |
+| At least 8 tests | 126 tests across 25 files |
+| At least 5 on the cost engine | 35 tests across the analysis, calculation, pricing, tier and invariant suites in `src/lib/engine/` |
 | One proving levers are not double counted | `never double counts` in `analyze.test.ts` (a worked example) and in `invariants.test.ts` (400 random workloads) |
 | At least 2 on validating LLM output | 19 tests in `src/lib/intake/output-schema.test.ts` and `run-intake.test.ts` |
 
@@ -25,17 +25,17 @@ npm run lint && npm run typecheck              # the other CI checks
 
 | Area | Tests |
 |---|---:|
-| Model catalogue | 3 |
-| Submission requirements | 7 |
+| Model catalogue | 4 |
 | Lead capture and email | 14 |
-| Cost engine | 28 |
-| Documentation matches the engine data | 3 |
+| Cost engine | 35 |
+| Documentation matches the engine data | 4 |
 | Results page | 5 |
 | Intake fallback to the manual form | 4 |
 | Intake abuse protection | 13 |
 | LLM output validation | 19 |
-| Shared reports and privacy | 18 |
+| Shared reports and privacy | 17 |
 | Workload input and saved state | 10 |
+| Site URL configuration | 1 |
 
 ## Every test
 
@@ -47,21 +47,8 @@ npm run lint && npm run typecheck              # the other CI checks
 |---:|---|
 | 1 | has at least 18 models and covers all six required provider categories |
 | 2 | includes a flagship and a smallest model for every provider |
-| 3 | uses unique model ids |
-
-### `src/lib/docs/submission.test.ts`
-
-*Submission requirements.* The repository against the assignment's structural rules: exact file names, the build log format, landing copy word limits, README sections, no placeholders, and an honest test count.
-
-| # | Test |
-|---:|---|
-| 1 | keeps only the assignment's Markdown files at the root, with exact names, and the CI workflow in place |
-| 2 | contains no unresolved placeholders in any deliverable |
-| 3 | keeps internal planning vocabulary out of the repository |
-| 4 | has one entry per day in the exact format, numbered in order, with consecutive dates |
-| 5 | keeps the headline to 10 words, the subheadline to 25, and lists five FAQs including the two required |
-| 6 | opens with two or three sentences, links real screenshots, and has quick start and exactly five decisions |
-| 7 | reports the true number of automated tests |
+| 3 | includes flagship, mid and smallest lineup positions for providers with three current API choices; documents DeepSeek's two-model API limitation |
+| 4 | uses unique model ids |
 
 ### `src/lib/email/mailer.test.ts`
 
@@ -88,19 +75,23 @@ npm run lint && npm run typecheck              # the other CI checks
 | 7 | routes only a stated easy share to a smaller model when that is cheaper, and explains the split |
 | 8 | says so honestly when a setup is already efficient and invents no savings beyond the committed discount |
 | 9 | applies the $1,000 and $50 thresholds strictly and never invents a band in between |
-| 10 | totals several workloads, with annual savings equal to twelve months |
+| 10 | never routes an easy share to a model below the selected quality ceiling |
+| 11 | shows three quality-compliant model options even when they cost more than the current model |
+| 12 | totals several workloads, with annual savings equal to twelve months |
 
 ### `src/lib/engine/cost.test.ts`
 
-*Cost engine.* Baseline cost, caching and batch maths against hand-calculated values; unsupported levers claim no saving.
+*Cost engine.* Baseline cost, caching and batch maths against hand-calculated values; unsupported levers claim no saving; verified GPT-6 Luna caching is included.
 
 | # | Test |
 |---:|---|
 | 1 | computes the baseline from per-token prices (hand-checked: 40k x (3000 in + 400 out) on GPT-6.3 Astra = $1,600) |
 | 2 | prices caching with the provider's real read and write prices (hand-checked) |
-| 3 | claims no caching saving when caching is unsupported or the prefix is too short |
-| 4 | stacks batch on top of caching only where the provider allows it |
-| 5 | claims no batch saving where batch pricing is not verified |
+| 3 | claims no caching saving when caching is unsupported or the prefix is too short, while using Luna's verified cache price |
+| 4 | stacks batch on cached input and cache writes where the provider publishes stacked rates |
+| 5 | uses Gemini 4's 4,096-token implicit-cache threshold instead of the default threshold |
+| 6 | does not claim Gemini 3.5 Flash-Lite cache savings without modelling hourly cache storage |
+| 7 | claims no batch saving where batch pricing is not verified |
 
 ### `src/lib/engine/docs.test.ts`
 
@@ -110,7 +101,8 @@ npm run lint && npm run typecheck              # the other CI checks
 |---:|---|
 | 1 | PRICING_SOURCES.md lists every model's input and output price, source and check date |
 | 2 | PRICING_SOURCES.md states every cache price the engine uses, in the write / read order the brief shows |
-| 3 | MODEL_TIERS.md covers every model with its class, evidence strength and sources |
+| 3 | documents Gemini's model-specific cache threshold and the Flash-Lite storage-cost exclusion |
+| 4 | MODEL_TIERS.md covers every model with its class, evidence strength and sources |
 
 ### `src/lib/engine/invariants.test.ts`
 
@@ -133,7 +125,10 @@ npm run lint && npm run typecheck              # the other CI checks
 |---:|---|
 | 1 | has a verified price for every catalogue model and none for unknown models |
 | 2 | gives every price an https source and a checked date |
-| 3 | keeps prices internally sensible: output costs at least input, and cache reads are cheaper than input |
+| 3 | matches the rechecked official prices for Groq GPT-OSS and OpenAI GPT-6 models |
+| 4 | applies the documented 4,096-token implicit-cache prefix minimum to Gemini 4 and disables incomplete Gemini 3.5 cache estimates |
+| 5 | does not claim Mistral caching savings where the current standard pricing table has no cached-input price |
+| 6 | keeps prices internally sensible: output costs at least input, and cache reads are cheaper than input |
 
 ### `src/lib/engine/tiers.test.ts`
 

@@ -116,18 +116,33 @@ export function analyzeLine(line: ValidWorkloadLine): LineAnalysis {
   const all = trafficOf(line, 1);
   const baseline = standardCost(current, all);
   const notes: string[] = [];
+  const currentTier = tierOf(line.modelId, task);
+  const currentMeetsQuality = currentTier <= allowedTier;
 
-  // 1a. Downgrade: cheapest model (after caching and batch) that meets the requirement and costs no more at list price.
+  // 1a. Downgrade: choose the cheapest evidence-backed model that meets the
+  // quality floor and does not increase list-price spend. Keep the current
+  // model as a fallback only when no cheaper quality-compliant option exists.
   const candidates = MODELS.filter((m) => {
-    if (m.id === line.modelId) return true;
+    if (m.id === line.modelId) return currentMeetsQuality;
     return isRecommendable(m.id) && tierOf(m.id, task) <= allowedTier && standardCost(getPricing(m.id), all) <= baseline + EPS;
   })
     .map((m) => ({ id: m.id, stages: costStages(getPricing(m.id), all) }))
     .sort((a, b) => a.stages.afterBatch - b.stages.afterBatch || a.stages.standard - b.stages.standard || a.id.localeCompare(b.id));
-  const best = candidates[0]!;
-  const currentCandidate = candidates.find((c) => c.id === line.modelId)!;
-  const keepCurrent = currentCandidate.stages.afterBatch - best.stages.afterBatch <= EPS;
-  const recommendedId = keepCurrent ? line.modelId : best.id;
+  const best = candidates[0];
+  const currentCandidate = candidates.find((c) => c.id === line.modelId);
+  const recommendedId = !best
+    ? line.modelId
+    : !currentCandidate
+      ? best.id
+      : currentCandidate.stages.afterBatch - best.stages.afterBatch <= EPS
+        ? line.modelId
+        : best.id;
+
+  if (!currentMeetsQuality) {
+    notes.push(
+      `Your current model is rated tier ${currentTier} for ${TASK_LABELS[task].toLowerCase()}, above your selected maximum tier ${allowedTier}. It is retained as the cost baseline; suitable alternatives are shown below, including options that may cost more.`,
+    );
+  }
   const recommended = getPricing(recommendedId);
   const recommendedStages = costStages(recommended, all);
 
@@ -139,8 +154,17 @@ export function analyzeLine(line: ValidWorkloadLine): LineAnalysis {
   if (line.quality !== "frontier") {
     let bestTotal = recommendedStages.afterBatch - EPS;
     for (const m of MODELS) {
-      if (m.id === recommendedId || !isRecommendable(m.id) || tierOf(m.id, task) > 3) continue;
-      // A routing target must be cheaper at list price, like a downgrade target; otherwise a model switch is mislabelled as routing.
+      const targetTier = tierOf(m.id, task);
+      const recommendedTier = tierOf(recommendedId, task);
+      if (
+        m.id === recommendedId ||
+        !isRecommendable(m.id) ||
+        targetTier <= recommendedTier ||
+        targetTier > allowedTier
+      ) continue;
+      // Routing must move only the easy share to a genuinely smaller (lower-quality-tier)
+      // model, while still respecting the user's maximum allowed tier.
+      // A target must also be cheaper at list price; otherwise this is not a cost-saving route.
       const easyTraffic = trafficOf(line, easyShare);
       if (standardCost(getPricing(m.id), easyTraffic) > standardCost(recommended, easyTraffic) + EPS) continue;
       const easy = costStages(getPricing(m.id), easyTraffic);
@@ -173,11 +197,16 @@ export function analyzeLine(line: ValidWorkloadLine): LineAnalysis {
 
   // Honest explanations for levers that did nothing.
   const prefixTokens = line.avgInputTokens * (line.repeatedPrefixPct / 100);
+  const cacheModelId = routedId ?? recommendedId;
+  const cachePricing = getPricing(cacheModelId);
+  const minimumPrefixTokens = cachePricing.minCacheablePrefixTokens ?? MIN_CACHEABLE_PREFIX_TOKENS;
   if (line.repeatedPrefixPct > 0 && contributions.caching <= EPS) {
     notes.push(
-      prefixTokens < MIN_CACHEABLE_PREFIX_TOKENS
-        ? `Caching skipped: the repeated prefix (about ${Math.round(prefixTokens)} tokens) is below the ${MIN_CACHEABLE_PREFIX_TOKENS.toLocaleString("en-US")}-token minimum we assume.`
-        : `Caching saves nothing here: ${label(routedId ?? recommendedId)} has no verified cache price.`,
+      cachePricing.cacheReadPerM === null
+        ? `Caching not modelled for ${label(cacheModelId)}: a complete, verified cache-cost model is unavailable.`
+        : prefixTokens < minimumPrefixTokens
+          ? `Caching skipped: the repeated prefix (about ${Math.round(prefixTokens)} tokens) is below the ${minimumPrefixTokens.toLocaleString("en-US")}-token minimum used for ${label(cacheModelId)}.`
+          : `Caching saves nothing here after the other optimizations.`,
     );
   }
   if (line.batchEligiblePct > 0 && contributions.batch <= EPS) {
@@ -185,7 +214,7 @@ export function analyzeLine(line: ValidWorkloadLine): LineAnalysis {
   }
 
   const alternatives = alternativesFor(line, allowedTier, baseline, all, current.modelId);
-  const reason = reasonFor(line, recommendedId, routedId, easyShare, allowedTier, baseline, optimized, contributions);
+  const reason = reasonFor(line, recommendedId, routedId, easyShare, allowedTier, baseline, optimized, contributions, currentMeetsQuality, currentTier);
 
   return {
     lineId: line.id,
@@ -212,7 +241,6 @@ function alternativesFor(line: ValidWorkloadLine, allowedTier: Tier, baseline: n
       const pricing = getPricing(m.id);
       return { m, pricing, stages: costStages(pricing, all) };
     })
-    .filter((x) => x.stages.standard <= baseline + EPS)
     .sort((a, b) => a.stages.afterBatch - b.stages.afterBatch || a.m.id.localeCompare(b.m.id))
     .slice(0, 3)
     .map(({ m, pricing, stages }) => {
@@ -225,8 +253,16 @@ function alternativesFor(line: ValidWorkloadLine, allowedTier: Tier, baseline: n
             ? `Rated lower for ${TASK_LABELS[task].toLowerCase()} (tier ${tier} vs tier ${currentTier}); test it on your own prompts.`
             : `Rated higher for ${TASK_LABELS[task].toLowerCase()} (tier ${tier} vs tier ${currentTier}).`,
       );
-      if (baseline > 0) parts.push(`${pctText(1 - stages.afterBatch / baseline).replace(/^./, (c) => c.toUpperCase())} cheaper than today after caching and batch.`);
-      if (line.repeatedPrefixPct > 0 && pricing.cacheReadPerM === null) parts.push("No verified prompt-cache price, so no caching saving is counted.");
+      if (baseline > 0) {
+        const relativeDifference = stages.afterBatch / baseline - 1;
+        if (Math.abs(relativeDifference) < 0.005) {
+          parts.push("About the same monthly cost as today after caching and batch.");
+        } else {
+          const comparison = pctText(Math.abs(relativeDifference)).replace(/^./, (c) => c.toUpperCase());
+          parts.push(`${comparison} ${relativeDifference < 0 ? "cheaper" : "more expensive"} than today after caching and batch.`);
+        }
+      }
+      if (line.repeatedPrefixPct > 0 && pricing.cacheReadPerM === null) parts.push("No complete, verified cache-cost model is available, so no caching saving is counted.");
       if (line.batchEligiblePct > 0 && pricing.batchDiscount === null) parts.push("No verified batch pricing, so no batch saving is counted.");
       return { modelId: m.id, tier, inputPerM: pricing.inputPerM, outputPerM: pricing.outputPerM, monthlyCost: stages.afterBatch, tradeoff: parts.join(" ") };
     });
@@ -241,10 +277,15 @@ function reasonFor(
   baseline: number,
   optimized: number,
   c: Contributions,
+  currentMeetsQuality: boolean,
+  currentTier: Tier,
 ): string {
   const task = TASK_LABELS[line.taskType].toLowerCase();
   const nonCommitted = c.downgrade + c.routing + c.caching + c.batch;
   if (nonCommitted <= EPS) {
+    if (!currentMeetsQuality) {
+      return `No lower-cost model with a documented quality placement meets your requirement. Your current model is tier ${currentTier} for ${task}, above your selected maximum tier ${allowedTier}; suitable higher-cost options are shown below for comparison.`;
+    }
     return "Already efficient: no cheaper suitable model, caching or batch option lowers this line's cost, so the only saving left is the assumed committed discount.";
   }
   // Says why, not what: the action itself is shown separately as the headline.

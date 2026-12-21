@@ -25,6 +25,14 @@ describe("documentation stays in step with the engine data", () => {
     }
   });
 
+  it("documents Gemini's model-specific cache threshold and the Flash-Lite storage-cost exclusion", () => {
+    const text = doc("PRICING_SOURCES.md");
+    expect(text).toContain("Gemini 4 has a verified 4,096-token minimum");
+    expect(text).toContain("cache hits are best-effort");
+    expect(text).toContain("$1.00 per 1M cached tokens per hour for storage");
+    expect(text).toContain("does not claim caching savings because the form does not collect cache retention duration");
+  });
+
   it("MODEL_TIERS.md covers every model with its class, evidence strength and sources", () => {
     const text = doc("MODEL_TIERS.md");
     for (const entry of MODEL_CLASSES) {

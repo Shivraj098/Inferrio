@@ -19,11 +19,11 @@ describe("transactional email", () => {
     await expect(mailer.send(message)).rejects.toThrow(/403/);
   });
 
-  it("writes a short honest email with the report link, the check date and why it was sent, with markup escaped", () => {
-    const email = buildLeadEmail({ kind: "save_report", reportUrl: "https://x.example/r/AAAAAAAAAAAAAAAA", headline: "Could save $1,000 a year <b>", pricingChecked: "2026-12-18", appName: "Inferrio" });
+  it("writes a short honest email with the report link, the catalogue review date and why it was sent, with markup escaped", () => {
+    const email = buildLeadEmail({ kind: "save_report", reportUrl: "https://x.example/r/AAAAAAAAAAAAAAAA", headline: "Could save $1,000 a year <b>", pricingChecked: "2026-12-21", appName: "Inferrio" });
     expect(email.subject).toContain("Could save");
     expect(email.text).toContain("https://x.example/r/AAAAAAAAAAAAAAAA");
-    expect(email.text).toContain("2026-12-18");
+    expect(email.text).toContain("2026-12-21");
     expect(email.text).toMatch(/will not add you to a mailing list/);
     expect(email.html).not.toContain("<b>");
     for (const kind of ["talk_to_meterline", "price_alerts"] as const) {

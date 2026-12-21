@@ -25,20 +25,27 @@ describe("baseline and lever maths", () => {
   });
 
   it("claims no caching saving when caching is unsupported or the prefix is too short", () => {
-    expect(cacheSaving(getPricing("openai-gpt-6-luna"), traffic({ repeatedPrefixPct: 80 }))).toBe(0);
+    expect(cacheSaving(getPricing("groq-qwen3-8-27b"), traffic({ repeatedPrefixPct: 80 }))).toBe(0);
+    expect(cacheSaving(getPricing("openai-gpt-6-luna"), traffic({ repeatedPrefixPct: 50 }))).toBeGreaterThan(0);
     expect(cacheSaving(getPricing("openai-gpt-6-3-astra"), traffic({ repeatedPrefixPct: 10 }))).toBe(0);
   });
 
-  it("stacks batch on top of caching only where the provider allows it", () => {
+  it("stacks batch on cached input and cache writes where the provider publishes stacked rates", () => {
     const t = traffic({ repeatedPrefixPct: 50, batchEligiblePct: 100 });
-    const stacking = costStages(getPricing("anthropic-claude-sonnet-5-5"), t);
-    expect(stacking.afterBatch).toBeCloseTo(stacking.afterCache * 0.5, 6);
+    for (const id of ["anthropic-claude-sonnet-5-5", "openai-gpt-6-1-terra", "openai-gpt-6-luna"]) {
+      const stages = costStages(getPricing(id), t);
+      expect(stages.afterBatch).toBeCloseTo(stages.afterCache * 0.5, 6);
+    }
+  });
 
-    const terra = getPricing("openai-gpt-6-1-terra");
-    const nonStacking = costStages(terra, t);
-    // Never worse than caching alone, and never better than batch-only pricing.
-    expect(nonStacking.afterBatch).toBeLessThanOrEqual(nonStacking.afterCache + 1e-9);
-    expect(nonStacking.afterBatch).toBeGreaterThanOrEqual(nonStacking.standard * 0.5 - 1e-9);
+  it("uses Gemini 4's 4,096-token implicit-cache threshold instead of the default threshold", () => {
+    const gemini4 = getPricing("google-gemini-4-neon");
+    expect(cacheSaving(gemini4, traffic({ inputTokens: 5_000, repeatedPrefixPct: 81.9 }))).toBe(0); // 4,095 tokens
+    expect(cacheSaving(gemini4, traffic({ inputTokens: 5_120, repeatedPrefixPct: 80 }))).toBeGreaterThan(0); // 4,096 tokens
+  });
+
+  it("does not claim Gemini 3.5 Flash-Lite cache savings without modelling hourly cache storage", () => {
+    expect(cacheSaving(getPricing("google-gemini-3-5-flash-lite"), traffic({ inputTokens: 5_000, repeatedPrefixPct: 80 }))).toBe(0);
   });
 
   it("claims no batch saving where batch pricing is not verified", () => {

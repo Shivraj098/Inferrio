@@ -27,7 +27,7 @@ export function buildLeadEmail(input: TemplateInput): Omit<EmailMessage, "to"> {
     },
   };
   const { subject, lead } = intro[kind];
-  const note = `This report shows models, volumes and estimated savings from list prices checked on ${pricingChecked}. They are estimates, not quotes.`;
+  const note = `This report uses the pricing catalogue last reviewed on ${pricingChecked}. Individual provider check dates are documented in the pricing sources. Savings are estimates, not quotes.`;
   const why = `You are getting this because you asked for it on ${appName}. We will not add you to a mailing list.`;
 
   const text = [lead, "", `${headline}`, reportUrl, "", note, "", why].join("\n");

@@ -14,9 +14,9 @@ import type { TaskType } from "@/lib/workload/schema";
 export const CACHE_HIT_RATE = 0.9;
 
 /**
- * A prefix shorter than this is treated as not cacheable. 1,024 tokens is the
- * minimum OpenAI documents; other providers may require more, in which case a
- * short prefix's caching saving is slightly overstated.
+ * Default prefix threshold used when the catalogue has no model-specific
+ * override. It follows the documented OpenAI minimum; known provider-specific
+ * thresholds are set on their pricing records (for example, Gemini 4: 4,096).
  */
 export const MIN_CACHEABLE_PREFIX_TOKENS = 1_024;
 

@@ -58,7 +58,7 @@ export function LineCard({ line, meta }: Props) {
 
       {line.alternatives.length > 0 ? (
         <div className="mt-6">
-          <h4 className="mb-3 text-sm font-semibold">Cheapest suitable options</h4>
+          <h4 className="mb-3 text-sm font-semibold">Top suitable model options</h4>
           <ol className="grid gap-3 lg:grid-cols-3">
             {line.alternatives.map((alt) => (
               <li key={alt.modelId} className="flex flex-col gap-2 rounded-xl border border-line p-4">
@@ -80,7 +80,7 @@ export function LineCard({ line, meta }: Props) {
           </ol>
         </div>
       ) : (
-        <p className="mt-6 text-sm text-muted">No cheaper model with a documented quality rating meets this workload&rsquo;s requirement.</p>
+        <p className="mt-6 text-sm text-muted">No other model with a documented quality placement meets this workload&rsquo;s requirement.</p>
       )}
     </article>
   );

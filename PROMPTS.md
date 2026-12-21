@@ -54,15 +54,15 @@ FIELD RULES
 - google-gemini-4-hydrogen: Gemini 4 Hydrogen (provider: google, position in line-up: mid)
 - google-gemini-3-5-flash-lite: Gemini 3.5 Flash-Lite (provider: google, position in line-up: small)
 - mistral-large-4: Mistral Large 4 (provider: mistral, position in line-up: flagship)
-- mistral-medium-3-5: Mistral Medium 3.5 (provider: mistral, position in line-up: mid)
-- mistral-small-4: Mistral Small 4 (provider: mistral, position in line-up: small)
+- mistral-ministral-3-14b: Ministral 3 14B (provider: mistral, position in line-up: mid)
+- mistral-small-4: Mistral Small 4 (provider: mistral, position in line-up: mid)
 - mistral-ministral-3-3b: Ministral 3 3B (provider: mistral, position in line-up: small)
 - deepseek-v4-pro: DeepSeek V4 Pro (provider: deepseek, position in line-up: flagship)
-- deepseek-flash: DeepSeek V4.1 Flash (provider: deepseek, position in line-up: small)
+- deepseek-flash: DeepSeek V4.1 Flash (1214) (provider: deepseek, position in line-up: small)
 - groq-qwen3-8-27b: Qwen 3.8 27B (Groq) (provider: groq, position in line-up: flagship)
 - groq-gpt-oss-120b: GPT-OSS 120B (Groq) (provider: groq, position in line-up: mid)
 - groq-gpt-oss-20b: GPT-OSS 20B (Groq) (provider: groq, position in line-up: small)
-  If the user names a model that is not in the list (for example an older model), pick the closest model from the same provider, set basis "inferred" and say which model you matched. If only a provider is named, pick that provider's flagship and set basis "inferred". If no provider or model is mentioned, use "unknown".
+  DeepSeek currently exposes two current API model choices (V4 Pro and V4.1 Flash); do not invent a third model. If the user names a model that is not in the list (for example an older model), pick the closest model from the same provider, set basis "inferred" and say which model you matched. If only a provider is named, pick that provider's flagship and set basis "inferred". If no provider or model is mentioned, use "unknown".
 - taskType: chat, classification_extraction, summarisation, code_generation, rag_qa or agentic. Tagging, labelling or extracting fields is classification_extraction. Answering from retrieved documents is rag_qa. Multi-step tool use is agentic.
 - quality: "frontier" only if the user says top quality or the best model is required. "cheapest" only if they say cost is all that matters. "good_enough" only if they say acceptable or good enough. Otherwise "unknown".
 - repeatedPrefixPct: percent of input tokens that are identical across requests (system prompt, shared context). Use a stated number. If the user mentions a long fixed system prompt or shared context, infer 50. Otherwise "unknown".
@@ -153,7 +153,7 @@ Each workload field is an object with `value`, `basis` and `reason`. `basis` is 
                   "google-gemini-4-hydrogen",
                   "google-gemini-3-5-flash-lite",
                   "mistral-large-4",
-                  "mistral-medium-3-5",
+                  "mistral-ministral-3-14b",
                   "mistral-small-4",
                   "mistral-ministral-3-3b",
                   "deepseek-v4-pro",

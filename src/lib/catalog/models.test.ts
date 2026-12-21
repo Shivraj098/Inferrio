@@ -19,6 +19,19 @@ describe("model catalogue", () => {
     }
   });
 
+  it("includes flagship, mid and smallest lineup positions for providers with three current API choices", () => {
+    for (const provider of PROVIDER_IDS.filter((id) => id !== "deepseek")) {
+      const tiers = new Set(modelsForProvider(provider).map((m) => m.tier));
+      expect(tiers.has("flagship"), `${provider} flagship`).toBe(true);
+      expect(tiers.has("mid"), `${provider} mid-tier`).toBe(true);
+      expect(tiers.has("small"), `${provider} smallest`).toBe(true);
+    }
+
+    // DeepSeek's official API currently lists V4 Pro and V4.1 Flash only.
+    // Do not invent a third model to satisfy a catalogue count.
+    expect(modelsForProvider("deepseek").map((m) => m.id).sort()).toEqual(["deepseek-flash", "deepseek-v4-pro"]);
+  });
+
   it("uses unique model ids", () => {
     const ids = MODELS.map((m) => m.id);
     expect(new Set(ids).size).toBe(ids.length);

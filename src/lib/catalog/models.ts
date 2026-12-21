@@ -1,7 +1,7 @@
 /**
  * Model catalogue: identities only.
  *
- * Verified against each provider's official pricing/model pages on 2026-12-17.
+ * Reviewed against official provider model pages on 2026-12-21.
  * Prices, cache/batch terms and per-task quality tiers live in
  * src/lib/engine/pricing.ts and tiers.ts (documented in PRICING_SOURCES.md and
  * MODEL_TIERS.md); nothing here is used for cost maths.
@@ -67,15 +67,15 @@ export const MODELS: readonly ModelInfo[] = [
   { id: "google-gemini-4-hydrogen", provider: "google", label: "Gemini 4 Hydrogen", tier: "mid" },
   { id: "google-gemini-3-5-flash-lite", provider: "google", label: "Gemini 3.5 Flash-Lite", tier: "small" },
 
-  // Mistral
+  // Mistral: Medium 3.5 was deprecated on 2026-10-31. Use the current Ministral 3 14B model instead.
   { id: "mistral-large-4", provider: "mistral", label: "Mistral Large 4", tier: "flagship" },
-  { id: "mistral-medium-3-5", provider: "mistral", label: "Mistral Medium 3.5", tier: "mid" },
-  { id: "mistral-small-4", provider: "mistral", label: "Mistral Small 4", tier: "small" },
+  { id: "mistral-ministral-3-14b", provider: "mistral", label: "Ministral 3 14B", tier: "mid" },
+  { id: "mistral-small-4", provider: "mistral", label: "Mistral Small 4", tier: "mid" },
   { id: "mistral-ministral-3-3b", provider: "mistral", label: "Ministral 3 3B", tier: "small" },
 
-  // DeepSeek (only two current API models exist; no separate "mid" tier)
+  // DeepSeek currently exposes two current API model choices; do not invent a third tier.
   { id: "deepseek-v4-pro", provider: "deepseek", label: "DeepSeek V4 Pro", tier: "flagship" },
-  { id: "deepseek-flash", provider: "deepseek", label: "DeepSeek V4.1 Flash", tier: "small" },
+  { id: "deepseek-flash", provider: "deepseek", label: "DeepSeek V4.1 Flash (1214)", tier: "small" },
 
   // Groq-hosted open-weight models
   { id: "groq-qwen3-8-27b", provider: "groq", label: "Qwen 3.8 27B (Groq)", tier: "flagship" },

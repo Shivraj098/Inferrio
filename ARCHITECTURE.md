@@ -2,7 +2,7 @@
 
 Inferrio is a single Next.js application (a modular monolith). The browser holds the form; server routes handle the LLM, the database and email; the cost engine is plain deterministic TypeScript with no AI in the maths.
 
-> **Status (19 Dec 2026):** the form, persisted store, workload schema, model catalogue, plain-English intake route, output validation, review screen, the deterministic cost engine and CI are built. Results, persistence, leads and the shared rate limiter and budget ledger are the agreed design and are marked *planned* until built. This document is updated as each part lands.
+> **Implementation status (21 Dec 2026):** all six MVP features have corresponding implementation in the source tree. This document describes the implemented architecture; production credentials, external-service delivery and live-path checks must still be verified in the deployment environment.
 
 ## System diagram
 
@@ -28,13 +28,13 @@ flowchart TD
 ## Data flow: plain English to final report
 
 1. **Input.** The visitor either fills the manual form or types a description such as "a support bot on a flagship model, 40k chats a month, plus a nightly job that tags 200k tickets". The manual form always works, with or without AI. *Built.*
-2. **Guards.** The intake route checks the maximum input length, the per-IP rate limit and the global daily budget before any model call. If the budget mechanism is unavailable, intake fails closed and the user is sent to the manual form. *Input-length limit built. Per-IP and daily limits are built as an in-memory limiter for local development only; in production the intake route fails closed until the shared Postgres limiter and budget ledger are built.*
+2. **Guards.** The intake route checks the maximum input length, a shared per-IP limit and the global daily budget before any model call. Supabase Postgres RPCs atomically reserve and settle the daily budget; if the limiter or ledger is unavailable, intake fails closed and the manual form remains available. *Implemented in server-side code; live production configuration must be verified.*
 3. **Extraction.** The server asks Gemini (`gemini-3.5-flash-lite`) for structured JSON describing workload lines, with a 20 second timeout. *Built.*
 4. **Validation.** The response is parsed and validated against the same Zod schema the manual form uses. Anything invalid is rejected, never patched silently. Each field arrives with a `basis` (stated, inferred or unknown), so guessed values are flagged. *Built.*
 5. **Review.** The user sees every extracted field, edits it and confirms. No cost is calculated before this step. Estimated, defaulted and missing values are tagged, and the user cannot confirm until required fields are filled. *Built.*
-6. **Calculation.** The deterministic engine computes current cost, then applies levers in a fixed order (model downgrade, then caching, batch and routing on what remains, then the assumed 20% committed discount), so savings are never double-counted. The order and reasons are shown to the user. *Planned (planned).*
-7. **Results.** Headline numbers, per-line breakdown, top three options, a lever chart, and the over-$1,000 / under-$50 branches. *Planned (planned).*
-8. **Save and share.** The report is stored with an unguessable identifier. The public page and Open Graph image are generated from an allowlisted subset of fields only; email and company name are never included. Email capture happens after results. *Planned (planned).*
+6. **Calculation.** The deterministic engine computes current cost, then applies model downgrade, routing on the remaining traffic, caching, batch and the assumed 20% committed-capacity discount. Each contribution is measured against the cost remaining after the prior step, so savings are not double-counted. The order and reasons are shown to the user. *Implemented.*
+7. **Results.** Headline numbers, per-line breakdown, top-three alternatives, savings visualizations and the over-$1,000 / under-$50 branches. *Implemented.*
+8. **Save and share.** The report is stored with an unguessable identifier. The public page and Open Graph image are generated from an allowlisted subset of fields only; email and company name are excluded. Email capture happens after results. *Implemented; delivery requires live Supabase and Resend configuration.*
 
 ## The cost engine
 
@@ -43,7 +43,7 @@ The engine (`src/lib/engine/`) is plain TypeScript with no AI in it. Given a val
 **Order of levers, and why.** Each step is measured against the cost left by the step before, so the contributions add up exactly to the total saving and nothing is counted twice.
 
 1. **Downgrade.** The line moves to the cheapest model, after caching and batch, whose quality tier meets the user's requirement and whose list price is no higher than today's. Model choice comes first because every other price depends on which model serves the traffic: caching saved on a model that has just been replaced would not be real.
-2. **Routing.** If the requirement allows, an assumed share of easy requests goes to a smaller model that is cheaper at list price, and the rest stays on the recommended model. The share depends on the task (60% for classification and extraction down to 10% for agentic work) and is a stated judgement. Routing and downgrade overlap on the same traffic, so routing is applied only to what the downgrade leaves. Workloads that must stay frontier are never routed.
+2. **Routing.** If the requirement allows, an assumed share of easy requests goes to a cheaper model that does not exceed the user's maximum allowed quality tier; the rest stays on the recommended model. The share depends on the task (60% for classification and extraction down to 10% for agentic work) and is a stated judgement. Routing and downgrade overlap on the same traffic, so routing is applied only to what the downgrade leaves. Workloads that must stay frontier are never routed.
 3. **Caching.** Applied to the final traffic mix using each model's own cache read and write prices, and only where a verified cache price exists and the repeated prefix is long enough.
 4. **Batch.** Applied to the share of requests that can wait, after caching. It is stacked on cached prices only where the provider says it stacks.
 5. **Committed capacity.** Meterline's assumed flat 20% discount comes last, on what remains. It is shown separately because it is an assumption from the assignment brief, not a provider price.
@@ -69,8 +69,8 @@ The engine (`src/lib/engine/`) is plain TypeScript with no AI in it. Given a val
 
 - Only the plain-English intake calls an LLM. Cost maths and recommendations never do.
 - Maximum input length (1,500 characters) enforced server-side before any model call, with a 6,000-character cap on the raw request body checked before parsing.
-- Per-IP rate limit on the intake and lead routes, with IPs hashed before use and only trusted platform headers used (the client-controlled forwarding header is ignored off Vercel). *Intake: built for development, shared version planned. Lead route: planned.*
-- *(Planned)* A global daily budget ledger in Postgres. Each call reserves its worst-case cost atomically before running and is reconciled afterwards. The hard ceiling is $5 per day. When it is reached, or when the ledger is unreachable, intake returns a clear message and the manual form still works.
+- Per-IP rate limits on the intake and lead routes, with IPs hashed before use and only trusted platform headers used (the client-controlled forwarding header is ignored off Vercel). Shared counters are stored through Supabase Postgres RPCs. *Implemented in code; verify the production database and environment configuration.*
+- A global daily budget ledger in Postgres. Each call reserves its worst-case cost atomically before running and is reconciled afterwards. The hard ceiling is $5 per day. When it is reached, or when the ledger is unreachable, intake returns a clear message and the manual form still works. *Implemented in code; verify the production database configuration.*
 - A small, cheap model with a capped output size (4,096 tokens) and a 20 second request timeout so a slow provider cannot hold the page.
 - On any failure, timeout or invalid output, the user lands in the manual form with an explanation.
 

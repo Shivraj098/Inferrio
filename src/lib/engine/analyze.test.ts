@@ -88,9 +88,46 @@ describe("cost engine pipeline", () => {
   it("routes only a stated easy share to a smaller model when that is cheaper, and explains the split", () => {
     const result = analyzeLine(line({ quality: "good_enough", taskType: "chat" }));
     expect(result.routedModelId).not.toBeNull();
+    expect(tierOf(result.routedModelId!, "chat")).toBeLessThanOrEqual(MAX_TIER.good_enough);
+    expect(tierOf(result.routedModelId!, "chat")).toBeGreaterThan(tierOf(result.recommendedModelId, "chat"));
     expect(result.easyShare).toBe(0.4);
     expect(result.contributions.routing).toBeGreaterThan(0);
     expect(result.reason).toMatch(/about 40% of requests are assumed easy/);
+  });
+
+
+  it("shows three quality-compliant model options even when they cost more than the current model", () => {
+    const result = analyzeLine(line({ modelId: "mistral-large-4", quality: "frontier", taskType: "agentic" }));
+
+    // The current model is retained as the cost baseline because no cheaper
+    // frontier model exists; the UI must not imply that it meets the quality floor.
+    expect(result.recommendedModelId).toBe("mistral-large-4");
+    expect(result.reason).toMatch(/No lower-cost model with a documented quality placement meets your requirement/);
+    expect(result.notes.join(" ")).toMatch(/above your selected maximum tier 1/);
+
+    expect(result.alternatives).toHaveLength(3);
+    for (const alternative of result.alternatives) {
+      expect(alternative.tier).toBeLessThanOrEqual(MAX_TIER.frontier);
+      expect(alternative.monthlyCost).toBeGreaterThan(result.baseline);
+      expect(alternative.tradeoff).toMatch(/more expensive than today/);
+    }
+  });
+
+  it("never routes an easy share to a model below the selected quality ceiling", () => {
+    const cases = [
+      { quality: "frontier" as const, allowed: MAX_TIER.frontier },
+      { quality: "good_enough" as const, allowed: MAX_TIER.good_enough },
+      { quality: "cheapest" as const, allowed: MAX_TIER.cheapest },
+    ];
+
+    for (const taskType of ["chat", "classification_extraction", "summarisation", "code_generation", "rag_qa", "agentic"] as const) {
+      for (const scenario of cases) {
+        const result = analyzeLine(line({ quality: scenario.quality, taskType }));
+        if (result.routedModelId) {
+          expect(tierOf(result.routedModelId, taskType)).toBeLessThanOrEqual(scenario.allowed);
+        }
+      }
+    }
   });
 
   it("says so honestly when a setup is already efficient and invents no savings beyond the committed discount", () => {

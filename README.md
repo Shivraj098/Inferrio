@@ -2,13 +2,13 @@
 
 Inferrio is a free web tool that shows engineers and founders what their LLM API workloads cost today and which cheaper models, prompt caching, batch pricing and routing could save them money. Describe your workloads in a form (or in plain English), and get a line-by-line savings report with a shareable link. It was built as a Round 1 assignment for Meterline, a fictional company that sells discounted committed-use LLM capacity.
 
-**Deployed URL:** not deployed yet. This section will link the live site before submission.
+**Deployed URL:** https://inferrio.vercel.app
 
-> **Status (19 Dec 2026):** workload input with reload persistence, plain-English intake with a review step, and the deterministic cost engine (verified prices for 21 models across six providers, quality tiers, and the caching, batch, routing and committed-discount levers) are built and tested. The results page, saved reports, lead capture and the shared abuse protection are still to come. This README is completed at the end.
+> **Implementation status (21 Dec 2026):** the six MVP flows are implemented in the source: workload input and persistence, Gemini intake with review/fallback, deterministic optimization, results, lead capture/email, and public shareable reports. Production credentials and third-party delivery paths must still be verified in the deployed environment; this repository status is not a claim that every external integration has been live-tested.
 
 ## Screenshots and demo
 
-Screenshots and the demo video link will be added before submission (3+ screenshots required).
+Add at least three screenshots and the public demo video link before submission. These are required assignment deliverables.
 
 ## Quick start
 
@@ -20,7 +20,7 @@ cp .env.example .env.local   # on Windows PowerShell: Copy-Item .env.example .en
 npm run dev                  # http://localhost:3000
 ```
 
-The manual workload form works with no configuration. To try plain-English intake locally, put a Gemini API key in `.env.local` as `GEMINI_API_KEY` (create one in Google AI Studio). Without a key, or if the AI fails, the app tells the user and the manual form keeps working. In production builds intake stays switched off until the shared rate limiter and daily budget exist, so use `npm run dev` to try it.
+The manual workload form works with no configuration. To try plain-English intake locally, put a Gemini API key in `.env.local` as `GEMINI_API_KEY` (create one in Google AI Studio). Without a key, or if the AI fails, the app tells the user and the manual form keeps working. In production, intake is enabled only when the shared Postgres rate limiter and daily budget ledger are configured; otherwise it fails closed and the manual form remains available.
 
 Quality checks (the same ones CI runs on every push to `main`):
 
@@ -42,13 +42,13 @@ Copy `.env.example` to `.env.local` for local development. Real values are never
 | `NEXT_PUBLIC_SITE_URL` | Report links and Open Graph URLs | Public origin of the deployed site |
 | `GEMINI_API_KEY` | Plain-English intake | Server-side only. Optional: without it the manual form is used |
 | `GEMINI_MODEL` | Optional | Overrides the default `gemini-3.5-flash-lite` |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Reports, leads, rate limits and the daily LLM budget ledger | Server-side only; not needed yet |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Transactional email with the report link | Server-side only; not needed yet |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Reports, leads, rate limits and the daily LLM budget ledger | Server-side only; required for production persistence and shared abuse controls |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Transactional email with the report link | Server-side only; required for production email delivery |
 | `IP_HASH_SALT` | Hashing client IPs before they are used for rate limiting | Any long random string |
 
 ### Deploy
 
-Deployment instructions (Vercel project settings and environment variables) are added when the app is first deployed.
+The production deployment is hosted on Vercel at https://inferrio.vercel.app. Configure the environment variables above in the Vercel project settings, apply the Supabase migrations in `supabase/migrations/`, and redeploy after changing server-side values. A production deployment should be considered ready only after the live Gemini, report, lead-email and public-share flows have been exercised.
 
 ## Decisions
 
@@ -60,4 +60,4 @@ Deployment instructions (Vercel project settings and environment variables) are 
 
 ## Tech stack
 
-Next.js (App Router), React, TypeScript (strict), Tailwind CSS, Zod, Zustand, Vitest, GitHub Actions. Google Gemini via `@google/genai` for intake. Planned: Supabase Postgres, Resend, Recharts.
+Next.js (App Router), React, TypeScript (strict), Tailwind CSS, Zod, Zustand, Supabase Postgres, Resend, Google Gemini via `@google/genai`, Vitest and GitHub Actions. Results visualizations are rendered by the application components.

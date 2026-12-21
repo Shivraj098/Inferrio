@@ -41,7 +41,8 @@ export function cacheSaving(p: ModelPricing, t: Traffic): number {
   const effective = effectivePrefixPrice(p);
   if (effective === null || effective >= p.inputPerM) return 0;
   const prefixTokens = t.inputTokens * (t.repeatedPrefixPct / 100);
-  if (prefixTokens < MIN_CACHEABLE_PREFIX_TOKENS) return 0;
+  const minimumPrefixTokens = p.minCacheablePrefixTokens ?? MIN_CACHEABLE_PREFIX_TOKENS;
+  if (prefixTokens < minimumPrefixTokens) return 0;
   return (t.requests * prefixTokens * (p.inputPerM - effective)) / PER_MILLION;
 }
 
