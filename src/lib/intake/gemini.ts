@@ -1,6 +1,7 @@
 import "server-only";
 import { GoogleGenAI } from "@google/genai";
 import { DEFAULT_GEMINI_MODEL, MAX_OUTPUT_TOKENS } from "./config";
+import type { GenerateResult } from "./run-intake";
 import { GEMINI_RESPONSE_SCHEMA } from "./output-schema";
 import { SYSTEM_PROMPT, buildUserContent } from "./prompt";
 
@@ -10,7 +11,7 @@ import { SYSTEM_PROMPT, buildUserContent } from "./prompt";
  */
 export function createGeminiGenerate(apiKey: string, model: string = DEFAULT_GEMINI_MODEL) {
   const ai = new GoogleGenAI({ apiKey });
-  return async (description: string, signal: AbortSignal): Promise<string> => {
+  return async (description: string, signal: AbortSignal): Promise<GenerateResult> => {
     const response = await ai.models.generateContent({
       model,
       contents: buildUserContent(description),
@@ -22,6 +23,11 @@ export function createGeminiGenerate(apiKey: string, model: string = DEFAULT_GEM
         abortSignal: signal,
       },
     });
-    return response.text ?? "";
+    const meta = response.usageMetadata;
+    const usage =
+      meta && typeof meta.promptTokenCount === "number"
+        ? { inputTokens: meta.promptTokenCount, outputTokens: (meta.candidatesTokenCount ?? 0) + (meta.thoughtsTokenCount ?? 0) }
+        : undefined;
+    return { text: response.text ?? "", usage };
   };
 }

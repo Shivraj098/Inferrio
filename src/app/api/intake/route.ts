@@ -1,7 +1,8 @@
 import "server-only";
 import { MAX_BODY_CHARS, DEFAULT_GEMINI_MODEL } from "@/lib/intake/config";
 import { createGeminiGenerate } from "@/lib/intake/gemini";
-import { getClientIp, getIntakeGuard, hashIp } from "@/lib/intake/guard";
+import { buildIntakeGuard, getClientIp, hashIp } from "@/lib/intake/guard";
+import { getBackend } from "@/lib/report/backend";
 import { IntakeError, runIntake } from "@/lib/intake/run-intake";
 
 export const runtime = "nodejs";
@@ -31,15 +32,18 @@ export async function POST(request: Request) {
     }
     const description = (parsed as { description?: unknown } | null)?.description;
 
-    const guard = getIntakeGuard();
+    const model = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+    const { limiter, ledger } = getBackend();
+    const guard = buildIntakeGuard({ limiter, ledger, model });
     const ipHash = hashIp(getClientIp(request.headers), process.env.IP_HASH_SALT ?? "dev-salt");
-    const generate = createGeminiGenerate(apiKey, process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL);
+    const generate = createGeminiGenerate(apiKey, model);
 
     const result = await runIntake(description, {
       generate,
       admit: async () => {
         const decision = await guard.check(ipHash);
         if (!decision.ok) throw new IntakeError(decision.code, decision.retryAfterSec);
+        return { settle: decision.settle };
       },
     });
     return respond({ ok: true, ...result }, 200);

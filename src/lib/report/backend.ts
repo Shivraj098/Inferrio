@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { createMemoryLedger, createSupabaseLedger, type BudgetLedger } from "@/lib/intake/budget";
 import { createConsoleMailer, createResendMailer, type Mailer } from "@/lib/email/mailer";
 import { createMemoryLeadStore, createSupabaseLeadStore, type LeadClientLike, type LeadStore } from "@/lib/leads/store";
 import { createMemoryRateLimiter, createSupabaseRateLimiter, type RateLimiter, type RpcClientLike } from "./limiter";
@@ -10,6 +11,7 @@ export interface Backend {
   limiter: RateLimiter | null;
   leads: LeadStore | null;
   mailer: Mailer | null;
+  ledger: BudgetLedger | null;
 }
 
 /** Real email only when a provider key and sender address are both configured. */
@@ -38,12 +40,13 @@ export function getBackend(env: Record<string, string | undefined> = process.env
       limiter: createSupabaseRateLimiter(client as unknown as RpcClientLike),
       leads: createSupabaseLeadStore(client as unknown as LeadClientLike),
       mailer: mailerFrom(env),
+      ledger: createSupabaseLedger(client as unknown as RpcClientLike),
     };
   } else if (env.NODE_ENV !== "production") {
     memoryLimiter ??= createMemoryRateLimiter();
-    cached = { store: createMemoryReportStore(), limiter: memoryLimiter, leads: createMemoryLeadStore(), mailer: mailerFrom(env) ?? createConsoleMailer() };
+    cached = { store: createMemoryReportStore(), limiter: memoryLimiter, leads: createMemoryLeadStore(), mailer: mailerFrom(env) ?? createConsoleMailer(), ledger: createMemoryLedger() };
   } else {
-    cached = { store: null, limiter: null, leads: null, mailer: null };
+    cached = { store: null, limiter: null, leads: null, mailer: null, ledger: null };
   }
   return cached;
 }

@@ -97,4 +97,26 @@ describe("intake orchestration and graceful failure", () => {
     const generate = async () => "not json";
     expect(await codeOf(runIntake("40k chats a month", { generate }))).toBe("invalid_output");
   });
+
+  it("settles the budget with the real usage after a successful call, and without it after a failure", async () => {
+    const settle = vi.fn(async () => {});
+    const usage = { inputTokens: 900, outputTokens: 300 };
+    await runIntake("40k chats a month", { generate: async () => ({ text: ok([validLine()]), usage }), admit: async () => ({ settle }), newId: ids() });
+    expect(settle).toHaveBeenLastCalledWith(usage);
+
+    const failing = vi.fn(async () => {});
+    expect(await codeOf(runIntake("40k chats a month", { generate: async () => { throw Object.assign(new Error("boom"), { status: 500 }); }, admit: async () => ({ settle: failing }) }))).toBe("provider_error");
+    expect(failing).toHaveBeenCalledWith(undefined);
+
+    const timedOut = vi.fn(async () => {});
+    expect(await codeOf(runIntake("40k chats a month", { generate: () => new Promise<string>(() => {}), timeoutMs: 20, admit: async () => ({ settle: timedOut }) }))).toBe("timeout");
+    expect(timedOut).toHaveBeenCalledWith(undefined);
+  });
+
+  it("never turns a good answer into an error because the budget could not be settled", async () => {
+    const broken = async () => { throw new Error("db down"); };
+    const result = await runIntake("40k chats a month", { generate: async () => ({ text: ok([validLine()]), usage: { inputTokens: 1, outputTokens: 1 } }), admit: async () => ({ settle: broken }), newId: ids() });
+    expect(result.lines).toHaveLength(1);
+  });
 });
+

@@ -1,5 +1,6 @@
 import { MAX_INPUT_CHARS, MAX_LINES, REQUEST_TIMEOUT_MS } from "./config";
 import type { ReviewLine } from "@/lib/workload/notes";
+import type { Usage } from "./budget";
 import { llmEnvelopeSchema, llmLineSchema, lineToReview } from "./output-schema";
 import { normaliseDescription } from "./prompt";
 
@@ -66,11 +67,22 @@ export interface IntakeResult {
   warnings: string[];
 }
 
+export interface GenerateResult {
+  text: string;
+  /** Tokens the call used, when the provider reports them. */
+  usage?: Usage;
+}
+
+export interface Admission {
+  /** Called once the model call is over, with the usage if it is known. */
+  settle?: (usage?: Usage) => Promise<void>;
+}
+
 export interface IntakeDeps {
   /** Sends the description to the model and returns its raw text. Must honour `signal`. */
-  generate: (description: string, signal: AbortSignal) => Promise<string>;
+  generate: (description: string, signal: AbortSignal) => Promise<string | GenerateResult>;
   /** Runs after input validation and before any model call (rate limit, budget). Throw IntakeError to refuse. */
-  admit?: () => Promise<void>;
+  admit?: () => Promise<Admission | void>;
   newId?: () => string;
   timeoutMs?: number;
 }
@@ -103,6 +115,15 @@ async function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>, ms: numb
     return await Promise.race([run(controller.signal), timeout]);
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/** A failure to settle the budget must never turn a good answer into an error. */
+async function settleQuietly(admission: Admission | void, usage?: Usage): Promise<void> {
+  try {
+    await admission?.settle?.(usage);
+  } catch {
+    // The reservation stays as made, which is the safe side.
   }
 }
 
@@ -140,13 +161,16 @@ export async function runIntake(raw: unknown, deps: IntakeDeps): Promise<IntakeR
   if (description.length === 0) throw new IntakeError("empty_input");
   if (description.length > MAX_INPUT_CHARS) throw new IntakeError("too_long");
 
-  if (deps.admit) await deps.admit();
+  const admission = deps.admit ? await deps.admit() : undefined;
 
-  let text: string;
+  let generated: string | GenerateResult;
   try {
-    text = await withTimeout((signal) => deps.generate(description, signal), deps.timeoutMs ?? REQUEST_TIMEOUT_MS);
+    generated = await withTimeout((signal) => deps.generate(description, signal), deps.timeoutMs ?? REQUEST_TIMEOUT_MS);
   } catch (err) {
+    await settleQuietly(admission);
     throw classifyProviderError(err);
   }
+  const { text, usage } = typeof generated === "string" ? { text: generated, usage: undefined } : generated;
+  await settleQuietly(admission, usage);
   return parseModelOutput(text, deps.newId ?? (() => crypto.randomUUID()));
 }

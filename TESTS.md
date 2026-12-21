@@ -1,6 +1,6 @@
 # Tests
 
-Inferrio has **113 automated tests** in 26 files, written with [Vitest](https://vitest.dev). CI runs them on every push to `main`, together with lint, the type-check and a production build. This file is generated from the test files, and a test fails if the count here is wrong.
+Inferrio has **124 automated tests** in 26 files, written with [Vitest](https://vitest.dev). CI runs them on every push to `main`, together with lint, the type-check and a production build. This file is generated from the test files, and a test fails if the count here is wrong.
 
 ## How to run them
 
@@ -16,10 +16,10 @@ npm run lint && npm run typecheck              # the other CI checks
 
 | Requirement | Where it is met |
 |---|---|
-| At least 8 tests | 113 tests across 26 files |
+| At least 8 tests | 124 tests across 26 files |
 | At least 5 on the cost engine | 28 tests in `src/lib/engine/` |
 | One proving levers are not double counted | `never double counts` in `analyze.test.ts` (a worked example) and in `invariants.test.ts` (400 random workloads) |
-| At least 2 on validating LLM output | 17 tests in `src/lib/intake/output-schema.test.ts` and `run-intake.test.ts` |
+| At least 2 on validating LLM output | 19 tests in `src/lib/intake/output-schema.test.ts` and `run-intake.test.ts` |
 
 ## Summary by area
 
@@ -32,8 +32,8 @@ npm run lint && npm run typecheck              # the other CI checks
 | Documentation matches the engine data | 3 |
 | Results page | 5 |
 | Intake fallback to the manual form | 4 |
-| Intake abuse protection | 4 |
-| LLM output validation | 17 |
+| Intake abuse protection | 13 |
+| LLM output validation | 19 |
 | Shared reports and privacy | 18 |
 | Workload input and saved state | 10 |
 
@@ -172,10 +172,19 @@ npm run lint && npm run typecheck              # the other CI checks
 
 | # | Test |
 |---:|---|
-| 1 | limits requests per IP within a window and frees them afterwards |
-| 2 | stops everyone when the daily cap is reached |
-| 3 | fails closed in production until the shared limiter exists |
-| 4 | hashes IPs with a salt and only trusts platform headers |
+| 1 | prices a worst-case call at about a cent, so $5 allows several hundred calls and never an unbounded number |
+| 2 | prices an unknown model at the most expensive Gemini rate, so a mistaken override cannot loosen the cap |
+| 3 | computes the real cost from token usage in micro-dollars |
+| 4 | refuses a reservation that would pass the cap and keeps a running total |
+| 5 | settling to the real cost gives unused budget back |
+| 6 | maps the Postgres functions' answers and throws when they cannot be read |
+| 7 | allows a call, reserves the worst case, and gives the difference back once real usage is known |
+| 8 | keeps the full reservation when the call's usage is unknown, such as after a timeout |
+| 9 | limits each IP and tells it when to retry |
+| 10 | stops everyone once the day's $5 is reserved, and starts again the next day |
+| 11 | fails closed when the limiter or the ledger cannot be reached |
+| 12 | switches intake off entirely when no shared limiter or ledger is configured |
+| 13 | hashes IPs with a salt and only trusts platform headers |
 
 ### `src/lib/intake/output-schema.test.ts`
 
@@ -207,6 +216,8 @@ npm run lint && npm run typecheck              # the other CI checks
 | 9 | maps provider failures to clear, user-facing error codes |
 | 10 | times out a hung model call |
 | 11 | treats invalid model output as a failure, not as data |
+| 12 | settles the budget with the real usage after a successful call, and without it after a failure |
+| 13 | never turns a good answer into an error because the budget could not be settled |
 
 ### `src/lib/leads/client.test.ts`
 
