@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDraft, type ValidWorkloadLine } from "@/lib/workload/schema";
 import { MAX_TIER, analyzeLine, analyzeWorkloads, verdictFor } from "./analyze";
+import { ROUTING_MAX_TIER } from "./assumptions";
 import { cacheSaving } from "./cost";
 import { getPricing } from "./pricing";
 import { classOf, isRecommendable, tierOf } from "./tiers";
@@ -85,14 +86,18 @@ describe("cost engine pipeline", () => {
     }
   });
 
-  it("routes only a stated easy share to a smaller model when that is cheaper, and explains the split", () => {
-    const result = analyzeLine(line({ quality: "good_enough", taskType: "chat" }));
-    expect(result.routedModelId).not.toBeNull();
-    expect(tierOf(result.routedModelId!, "chat")).toBeLessThanOrEqual(MAX_TIER.good_enough);
+  it("routes only the stated easy share to a cheaper tier-3 model and keeps harder requests on the current model", () => {
+    const result = analyzeLine(line({ modelId: "openai-gpt-6-1-terra", quality: "good_enough", taskType: "chat" }));
+    expect(result.routedModelId).toBe("openai-gpt-6-luna");
+    expect(result.recommendedModelId).toBe("openai-gpt-6-1-terra");
+    expect(tierOf(result.routedModelId!, "chat")).toBeLessThanOrEqual(ROUTING_MAX_TIER);
     expect(tierOf(result.routedModelId!, "chat")).toBeGreaterThan(tierOf(result.recommendedModelId, "chat"));
     expect(result.easyShare).toBe(0.4);
+    expect(result.contributions.downgrade).toBeCloseTo(0, 9);
     expect(result.contributions.routing).toBeGreaterThan(0);
-    expect(result.reason).toMatch(/about 40% of requests are assumed easy/);
+    expect(result.reason).toMatch(/about 40% of requests are assumed easy/i);
+    expect(result.notes.join(" ")).toMatch(/remaining requests stay on GPT-6\.1 Terra/);
+    expect(result.notes.join(" ")).toMatch(/Validate this split and quality/);
   });
 
 
@@ -113,7 +118,7 @@ describe("cost engine pipeline", () => {
     }
   });
 
-  it("never routes an easy share to a model below the selected quality ceiling", () => {
+  it("keeps the full-workload recommendation within the selected quality tier and caps easy-share routing at tier 3", () => {
     const cases = [
       { quality: "frontier" as const, allowed: MAX_TIER.frontier },
       { quality: "good_enough" as const, allowed: MAX_TIER.good_enough },
@@ -122,17 +127,35 @@ describe("cost engine pipeline", () => {
 
     for (const taskType of ["chat", "classification_extraction", "summarisation", "code_generation", "rag_qa", "agentic"] as const) {
       for (const scenario of cases) {
-        const result = analyzeLine(line({ quality: scenario.quality, taskType }));
+        const result = analyzeLine(line({ modelId: "openai-gpt-6-1-terra", quality: scenario.quality, taskType }));
+        const recommendedTier = tierOf(result.recommendedModelId, taskType);
+        if (recommendedTier > scenario.allowed) {
+          expect(result.routedModelId).toBeNull();
+          expect(result.notes.join(" ")).toMatch(/above your selected maximum tier/);
+        }
         if (result.routedModelId) {
-          expect(tierOf(result.routedModelId, taskType)).toBeLessThanOrEqual(scenario.allowed);
+          expect(scenario.quality).not.toBe("frontier");
+          expect(tierOf(result.currentModelId, taskType)).toBeLessThanOrEqual(scenario.allowed);
+          expect(tierOf(result.routedModelId, taskType)).toBeLessThanOrEqual(ROUTING_MAX_TIER);
+          expect(result.recommendedModelId).toBe(result.currentModelId);
         }
       }
     }
   });
 
+  it("does not route when the current model already violates the selected quality requirement", () => {
+    const result = analyzeLine(line({
+      modelId: "mistral-ministral-3-3b",
+      quality: "good_enough",
+      taskType: "chat",
+    }));
+    expect(tierOf(result.currentModelId, "chat")).toBeGreaterThan(MAX_TIER.good_enough);
+    expect(result.routedModelId).toBeNull();
+  });
+
   it("says so honestly when a setup is already efficient and invents no savings beyond the committed discount", () => {
     const efficient = analyzeWorkloads([
-      line({ modelId: "groq-gpt-oss-20b", quality: "cheapest", taskType: "classification_extraction", requestsPerMonth: 5_000, avgInputTokens: 200, avgOutputTokens: 20 }),
+      line({ modelId: "mistral-ministral-3-3b", quality: "cheapest", taskType: "classification_extraction", requestsPerMonth: 5_000, avgInputTokens: 200, avgOutputTokens: 20 }),
     ]);
     expect(efficient.alreadyEfficient).toBe(true);
     expect(efficient.verdict).toBe("low");

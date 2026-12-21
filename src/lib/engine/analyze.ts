@@ -6,10 +6,11 @@ import {
   HIGH_SAVINGS_THRESHOLD_USD,
   LOW_SAVINGS_THRESHOLD_USD,
   MIN_CACHEABLE_PREFIX_TOKENS,
+  ROUTING_MAX_TIER,
 } from "./assumptions";
 import { costStages, standardCost, type Traffic } from "./cost";
 import { getPricing } from "./pricing";
-import { isRecommendable, tierOf, type Tier } from "./tiers";
+import { isRecommendable, tierOf, TIER_LABELS, type Tier } from "./tiers";
 
 /** Worst quality tier each requirement accepts. */
 export const MAX_TIER: Record<QualityRequirement, Tier> = { frontier: 1, good_enough: 2, cheapest: 3 };
@@ -97,17 +98,21 @@ export function verdictFor(savingsMonthly: number, alreadyEfficient: boolean): V
 }
 
 /**
- * Lever order, and why:
- *  1. Model choice first, because every other price depends on which model
- *     serves the traffic: downgrade the whole line to the cheapest model that
- *     meets the quality requirement, then (if allowed) route an assumed easy
- *     share to a smaller model. These overlap on the same traffic, so they are
- *     applied in sequence on what remains, never added together.
- *  2. Prompt caching on the final traffic mix, using each model's own cache prices.
- *  3. Batch pricing on the share that can wait, after caching.
- *  4. The assumed 20% committed discount last, on what is left.
- * Each contribution is measured against the cost left by the step before it, so
- * the contributions add up exactly to the total saving.
+ * Model strategy and lever order:
+ *  1. Choose one model strategy, never both:
+ *     a) downgrade the full line to the cheapest model that meets the selected
+ *        quality requirement; or
+ *     b) keep the current model for harder requests and route the assumed easy
+ *        share to a tier-3 model (capable for simpler use). Routing is an
+ *        explicit, non-frontier assumption and is called out in the report so
+ *        the user knows to validate that easy share with their own evaluations.
+ *     The engine compares the two complete strategies and selects the cheaper.
+ *  2. Apply prompt caching to the selected traffic mix, using each model's own
+ *     cache prices and eligibility rules.
+ *  3. Apply batch pricing to the share that can wait, after caching.
+ *  4. Apply the assumed 20% committed discount last, on what remains.
+ * Each contribution is measured against the cost left by the prior step, so
+ * the contributions add up exactly to total savings without double-counting.
  */
 export function analyzeLine(line: ValidWorkloadLine): LineAnalysis {
   const task = line.taskType;
@@ -143,47 +148,79 @@ export function analyzeLine(line: ValidWorkloadLine): LineAnalysis {
       `Your current model is rated tier ${currentTier} for ${TASK_LABELS[task].toLowerCase()}, above your selected maximum tier ${allowedTier}. It is retained as the cost baseline; suitable alternatives are shown below, including options that may cost more.`,
     );
   }
-  const recommended = getPricing(recommendedId);
-  const recommendedStages = costStages(recommended, all);
+  const downgradeStages = costStages(getPricing(recommendedId), all);
 
-  // 1b. Routing: an assumed easy share goes to a smaller model, the rest stays on the recommended one.
+  // Routing is evaluated as a separate strategy: the current model handles the
+  // harder share, while an explicitly assumed easy share can use a tier-3
+  // model. This is not combined with a full-line downgrade.
   const easyShare = EASY_SHARE_BY_TASK[task];
-  let routedId: string | null = null;
-  let routedStages = { standard: 0, afterCache: 0, afterBatch: 0 };
-  let restStages = recommendedStages;
-  if (line.quality !== "frontier") {
-    let bestTotal = recommendedStages.afterBatch - EPS;
+  let routePlan: {
+    id: string;
+    easyStages: ReturnType<typeof costStages>;
+    restStages: ReturnType<typeof costStages>;
+    totalAfterBatch: number;
+  } | null = null;
+
+  if (currentMeetsQuality && line.quality !== "frontier") {
+    const easyTraffic = trafficOf(line, easyShare);
+    const restTraffic = trafficOf(line, 1 - easyShare);
+    const currentEasyCost = standardCost(current, easyTraffic);
+    const currentRestStages = costStages(current, restTraffic);
+
     for (const m of MODELS) {
       const targetTier = tierOf(m.id, task);
-      const recommendedTier = tierOf(recommendedId, task);
       if (
-        m.id === recommendedId ||
+        m.id === line.modelId ||
         !isRecommendable(m.id) ||
-        targetTier <= recommendedTier ||
-        targetTier > allowedTier
+        targetTier <= currentTier ||
+        targetTier > ROUTING_MAX_TIER
       ) continue;
-      // Routing must move only the easy share to a genuinely smaller (lower-quality-tier)
-      // model, while still respecting the user's maximum allowed tier.
-      // A target must also be cheaper at list price; otherwise this is not a cost-saving route.
-      const easyTraffic = trafficOf(line, easyShare);
-      if (standardCost(getPricing(m.id), easyTraffic) > standardCost(recommended, easyTraffic) + EPS) continue;
-      const easy = costStages(getPricing(m.id), easyTraffic);
-      const rest = costStages(recommended, trafficOf(line, 1 - easyShare));
-      const total = easy.afterBatch + rest.afterBatch;
-      if (total < bestTotal) {
-        bestTotal = total;
-        routedId = m.id;
-        routedStages = easy;
-        restStages = rest;
+
+      const targetPricing = getPricing(m.id);
+      // A route is useful only if the smaller model is cheaper for the assumed
+      // easy share. The remaining requests continue on the current model.
+      if (standardCost(targetPricing, easyTraffic) >= currentEasyCost - EPS) continue;
+
+      const easyStages = costStages(targetPricing, easyTraffic);
+      const totalAfterBatch = easyStages.afterBatch + currentRestStages.afterBatch;
+      if (!routePlan || totalAfterBatch < routePlan.totalAfterBatch) {
+        routePlan = {
+          id: m.id,
+          easyStages,
+          restStages: currentRestStages,
+          totalAfterBatch,
+        };
       }
     }
   }
 
-  // Stage costs, in order.
-  const afterDowngrade = recommendedStages.standard;
-  const afterRouting = routedId ? routedStages.standard + restStages.standard : afterDowngrade;
-  const afterCaching = routedId ? routedStages.afterCache + restStages.afterCache : recommendedStages.afterCache;
-  const afterBatch = routedId ? routedStages.afterBatch + restStages.afterBatch : recommendedStages.afterBatch;
+  // A route must beat the full-line downgrade strategy. The two model
+  // strategies are mutually exclusive, which keeps the waterfall additive.
+  const useRouting = routePlan !== null && routePlan.totalAfterBatch < downgradeStages.afterBatch - EPS;
+  const selectedRecommendedId = useRouting ? line.modelId : recommendedId;
+  const selectedStages = useRouting ? costStages(current, all) : downgradeStages;
+  const routedId = useRouting ? routePlan!.id : null;
+  const routedStages = useRouting ? routePlan!.easyStages : { standard: 0, afterCache: 0, afterBatch: 0 };
+  const restStages = useRouting ? routePlan!.restStages : selectedStages;
+  const selectedEasyShare = routedId ? easyShare : 0;
+
+  if (routedId) {
+    const routedTier = tierOf(routedId, task);
+    notes.push(
+      `Routing assumption: about ${Math.round(easyShare * 100)}% of requests are treated as simple enough for a tier-${routedTier} model (${TIER_LABELS[routedTier].toLowerCase()}); the remaining requests stay on ${label(line.modelId)}. Validate this split and quality with representative evaluations before using it in production.`,
+    );
+  }
+
+  // Stage costs, in order. Routing uses the current model for the harder share;
+  // a full-line downgrade and routing are never stacked on the same workload.
+  const afterDowngrade = useRouting ? baseline : selectedStages.standard;
+  const afterRouting = useRouting ? routedStages.standard + restStages.standard : afterDowngrade;
+  const afterCaching = useRouting
+    ? routedStages.afterCache + restStages.afterCache
+    : selectedStages.afterCache;
+  const afterBatch = useRouting
+    ? routedStages.afterBatch + restStages.afterBatch
+    : selectedStages.afterBatch;
   const committed = afterBatch * COMMITTED_DISCOUNT;
   const optimized = afterBatch - committed;
 
@@ -197,30 +234,42 @@ export function analyzeLine(line: ValidWorkloadLine): LineAnalysis {
 
   // Honest explanations for levers that did nothing.
   const prefixTokens = line.avgInputTokens * (line.repeatedPrefixPct / 100);
-  const cacheModelId = routedId ?? recommendedId;
-  const cachePricing = getPricing(cacheModelId);
-  const minimumPrefixTokens = cachePricing.minCacheablePrefixTokens ?? MIN_CACHEABLE_PREFIX_TOKENS;
+  const cacheModelIds = routedId ? [routedId, line.modelId] : [selectedRecommendedId];
+  const cacheModelsWithoutVerifiedPricing = cacheModelIds.filter((id) => getPricing(id).cacheReadPerM === null);
   if (line.repeatedPrefixPct > 0 && contributions.caching <= EPS) {
-    notes.push(
-      cachePricing.cacheReadPerM === null
-        ? `Caching not modelled for ${label(cacheModelId)}: a complete, verified cache-cost model is unavailable.`
-        : prefixTokens < minimumPrefixTokens
-          ? `Caching skipped: the repeated prefix (about ${Math.round(prefixTokens)} tokens) is below the ${minimumPrefixTokens.toLocaleString("en-US")}-token minimum used for ${label(cacheModelId)}.`
+    if (cacheModelsWithoutVerifiedPricing.length > 0) {
+      notes.push(
+        `Caching not modelled for ${cacheModelsWithoutVerifiedPricing.map(label).join(" and ")}: a complete, verified cache-cost model is unavailable.`,
+      );
+    } else {
+      const minimumPrefixTokens = Math.max(
+        ...cacheModelIds.map((id) => getPricing(id).minCacheablePrefixTokens ?? MIN_CACHEABLE_PREFIX_TOKENS),
+      );
+      notes.push(
+        prefixTokens < minimumPrefixTokens
+          ? `Caching skipped: the repeated prefix (about ${Math.round(prefixTokens)} tokens) is below the ${minimumPrefixTokens.toLocaleString("en-US")}-token minimum for the selected traffic mix.`
           : `Caching saves nothing here after the other optimizations.`,
+      );
+    }
+  }
+  const modelsUsedForBatch = routedId ? [routedId, line.modelId] : [selectedRecommendedId];
+  if (line.batchEligiblePct > 0 && contributions.batch <= EPS) {
+    const withoutBatchPricing = modelsUsedForBatch.filter((id) => getPricing(id).batchDiscount === null);
+    notes.push(
+      withoutBatchPricing.length > 0
+        ? `Batch pricing is not modelled for ${withoutBatchPricing.map(label).join(" and ")}: no verified batch rate is available.`
+        : `Batch saves nothing here after the other optimizations.`,
     );
   }
-  if (line.batchEligiblePct > 0 && contributions.batch <= EPS) {
-    notes.push(`Batch saves nothing here: ${label(routedId ?? recommendedId)} has no verified batch pricing.`);
-  }
 
-  const alternatives = alternativesFor(line, allowedTier, baseline, all, current.modelId);
-  const reason = reasonFor(line, recommendedId, routedId, easyShare, allowedTier, baseline, optimized, contributions, currentMeetsQuality, currentTier);
+  const alternatives = alternativesFor(line, allowedTier, baseline, all, line.modelId);
+  const reason = reasonFor(line, selectedRecommendedId, routedId, selectedEasyShare, allowedTier, baseline, optimized, contributions, currentMeetsQuality, currentTier);
 
   return {
     lineId: line.id,
     name: line.name,
     currentModelId: line.modelId,
-    recommendedModelId: recommendedId,
+    recommendedModelId: selectedRecommendedId,
     routedModelId: routedId,
     easyShare: routedId ? easyShare : 0,
     baseline,

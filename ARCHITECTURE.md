@@ -74,6 +74,11 @@ The engine (`src/lib/engine/`) is plain TypeScript with no AI in it. Given a val
 - A small, cheap model with a capped output size (4,096 tokens) and a 20 second request timeout so a slow provider cannot hold the page.
 - On any failure, timeout or invalid output, the user lands in the manual form with an explanation.
 
+
+## Initial-load performance
+
+The first page visit does not need the cost engine, charts, report-sharing controls, or lead-capture result panels. `HomeFlow` therefore imports the deterministic analysis module only after the user selects **Calculate savings**, and loads `ComputedResults` as a separate client chunk after an analysis is ready. The workload form reports a pending state while the calculation module is loaded and handles a rejected import with an actionable error instead of leaving the button stuck. This keeps the initial route focused on the landing content and data-entry flow; it does not change the calculation results or remove any report functionality. Mobile Lighthouse must still be measured against the deployed build after this change.
+
 ## What would change at 10,000 reports a day
 
 The average load (about 0.12 requests a second) is small. The real pressures would be:

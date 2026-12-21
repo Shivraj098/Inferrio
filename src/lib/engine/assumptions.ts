@@ -24,6 +24,13 @@ export const MIN_CACHEABLE_PREFIX_TOKENS = 1_024;
 export const COMMITTED_DISCOUNT = 0.2;
 
 /**
+ * Routing-only quality allowance for the assumed easy request share.
+ * Tier 3 means "capable for simpler use"; tier 4 is never routed. This is a
+ * modelling assumption, disclosed in each routed result, not a quality claim.
+ */
+export const ROUTING_MAX_TIER = 3;
+
+/**
  * Share of requests assumed "easy" enough for the smallest suitable model when
  * routing. Judgement, not measurement: simple, well-bounded tasks have a larger
  * easy share than open-ended ones. Routing is never applied to workloads that

@@ -8,7 +8,13 @@ Inferrio is a free web tool that shows engineers and founders what their LLM API
 
 ## Screenshots and demo
 
-Add at least three screenshots and the public demo video link before submission. These are required assignment deliverables.
+The assignment requires at least three screenshots and a public demo video link. Add genuine captures from the deployed application before submission:
+
+- `docs/screenshots/01-landing-and-workload.png` — landing page and workload input.
+- `docs/screenshots/02-analysis-results.png` — completed analysis with the cost breakdown.
+- `docs/screenshots/03-shareable-report.png` — public report and sharing preview.
+
+**Demo video:** Add the public Loom or YouTube URL here after recording the production walkthrough. These assets are submission evidence and must be captured from the actual deployed application; they are intentionally not represented by mock images or placeholder URLs.
 
 ## Quick start
 
@@ -20,7 +26,7 @@ cp .env.example .env.local   # on Windows PowerShell: Copy-Item .env.example .en
 npm run dev                  # http://localhost:3000
 ```
 
-The manual workload form works with no configuration. To try plain-English intake locally, put a Gemini API key in `.env.local` as `GEMINI_API_KEY` (create one in Google AI Studio). Without a key, or if the AI fails, the app tells the user and the manual form keeps working. In production, intake is enabled only when the shared Postgres rate limiter and daily budget ledger are configured; otherwise it fails closed and the manual form remains available.
+The manual workload form works with no configuration. The landing page defers loading the cost engine until the user requests an analysis and loads the results/report interface only when a report is ready. To try plain-English intake locally, put a Gemini API key in `.env.local` as `GEMINI_API_KEY` (create one in Google AI Studio). Without a key, or if the AI fails, the app tells the user and the manual form keeps working. In production, intake is enabled only when the shared Postgres rate limiter and daily budget ledger are configured; otherwise it fails closed and the manual form remains available.
 
 Quality checks (the same ones CI runs on every push to `main`):
 

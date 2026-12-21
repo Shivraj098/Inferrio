@@ -15,7 +15,7 @@ describe("results view-model", () => {
     const levers = summariseChange(analyzeLine(line({ modelId: "openai-gpt-6-luna", quality: "cheapest", taskType: "classification_extraction", batchEligiblePct: 100 })));
     expect(levers).toEqual({ kind: "levers", headline: "Keep GPT-6 Luna and use batch pricing" });
 
-    const none = summariseChange(analyzeLine(line({ modelId: "groq-gpt-oss-20b", quality: "cheapest", taskType: "classification_extraction", avgInputTokens: 200, avgOutputTokens: 20 })));
+    const none = summariseChange(analyzeLine(line({ modelId: "mistral-ministral-3-3b", quality: "cheapest", taskType: "classification_extraction", avgInputTokens: 200, avgOutputTokens: 20 })));
     expect(none.kind).toBe("none");
   });
 
@@ -43,7 +43,7 @@ describe("share headline", () => {
     expect(saving.detail).toMatch(/1 workload/);
 
     const efficient = describeSavings(
-      analyzeWorkloads([mk({ modelId: "groq-gpt-oss-20b", quality: "cheapest", taskType: "classification_extraction", avgInputTokens: 200, avgOutputTokens: 20 })]),
+      analyzeWorkloads([mk({ modelId: "mistral-ministral-3-3b", quality: "cheapest", taskType: "classification_extraction", avgInputTokens: 200, avgOutputTokens: 20 })]),
     );
     expect(efficient.headline).toBe("Already efficient");
   });

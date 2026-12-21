@@ -9,7 +9,7 @@ import { WorkloadLineEditor } from "./workload-line-editor";
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
 interface Props {
-  onCalculate: (lines: ValidWorkloadLine[]) => void;
+  onCalculate: (lines: ValidWorkloadLine[]) => void | Promise<void>;
 }
 
 export function WorkloadForm({ onCalculate }: Props) {
@@ -22,6 +22,8 @@ export function WorkloadForm({ onCalculate }: Props) {
   const [hydrated, setHydrated] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [calculating, setCalculating] = useState(false);
+  const [calculationError, setCalculationError] = useState<string | null>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -39,6 +41,19 @@ export function WorkloadForm({ onCalculate }: Props) {
   const readyCount = lines.filter(isComplete).length;
   const canCalculate = !reviewing && readyCount === lines.length;
   const totalRequests = lines.reduce((sum, l) => sum + (l.requestsPerMonth ?? 0), 0);
+
+  async function calculate() {
+    if (!canCalculate || calculating) return;
+    setCalculating(true);
+    setCalculationError(null);
+    try {
+      await onCalculate(lines.map((l) => workloadLineSchema.parse(l)));
+    } catch {
+      setCalculationError("We couldn't calculate this report. Check your workload details and try again.");
+    } finally {
+      setCalculating(false);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -124,17 +139,23 @@ export function WorkloadForm({ onCalculate }: Props) {
         <div className="flex flex-col items-end gap-1.5">
           <button
             type="button"
-            disabled={!canCalculate}
-            onClick={() => onCalculate(lines.map((l) => workloadLineSchema.parse(l)))}
+            disabled={!canCalculate || calculating}
+            onClick={calculate}
             className="h-11 rounded-lg bg-white px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-white/15 disabled:text-white/70"
           >
-            Calculate savings
+            {calculating ? "Calculating…" : "Calculate savings"}
           </button>
-          <p className="text-[13px] text-white/75">
-            {reviewing ? "Confirm the review above first." : readyCount < lines.length ? "Fill in every workload to calculate." : "Free, and no signup needed."}
+          <p className="text-[13px] text-white/75" aria-live="polite">
+            {calculating ? "Running the cost analysis…" : reviewing ? "Confirm the review above first." : readyCount < lines.length ? "Fill in every workload to calculate." : "Free, and no signup needed."}
           </p>
         </div>
       </div>
+
+      {calculationError ? (
+        <p role="alert" className="rounded-lg border border-danger/30 bg-white px-4 py-3 text-sm text-danger">
+          {calculationError}
+        </p>
+      ) : null}
 
       <div className="flex items-center justify-between gap-3 text-sm text-muted">
         <p>Your entries are saved in this browser only and survive a reload.</p>

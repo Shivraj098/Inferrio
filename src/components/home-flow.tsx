@@ -1,26 +1,24 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { analyzeWorkloads, type WorkloadAnalysis } from "@/lib/engine/analyze";
-import { PRICING_CHECKED } from "@/lib/engine/pricing";
-import type { LineMeta } from "@/lib/report/view-model";
-import type { ValidWorkloadLine } from "@/lib/workload/schema";
-import { metasFromLines, ResultsView } from "./results/results-view";
-import { ShareControl } from "./results/share-control";
-import { MeterlineAction, PriceAlertAction, SaveByEmailPanel } from "./results/verdict-actions";
-import { useSharedReport } from "./results/use-shared-report";
+import type { ComputedResult } from "./results/computed-results";
 import { WorkloadForm } from "./workload/workload-form";
 
-interface Computed {
-  runId: number;
-  analysis: WorkloadAnalysis;
-  metas: LineMeta[];
-  lines: ValidWorkloadLine[];
-}
+const ComputedResults = dynamic(
+  () => import("./results/computed-results").then((module) => module.ComputedResults),
+  {
+    loading: () => (
+      <div role="status" aria-live="polite" className="rounded-2xl border border-line bg-white p-6 text-sm text-muted">
+        Preparing your cost report…
+      </div>
+    ),
+  },
+);
 
 /** Holds the one decision the page makes: show the form, or show the report for what was entered. */
 export function HomeFlow({ hero }: { hero: ReactNode }) {
-  const [computed, setComputed] = useState<Computed | null>(null);
+  const [computed, setComputed] = useState<ComputedResult | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const runs = useRef(0);
 
@@ -56,26 +54,14 @@ export function HomeFlow({ hero }: { hero: ReactNode }) {
       {hero}
       <section id="workloads" aria-label="Your workloads" className="scroll-mt-6">
         <WorkloadForm
-          onCalculate={(lines) => setComputed({ runId: ++runs.current, analysis: analyzeWorkloads(lines), metas: metasFromLines(lines), lines })}
+          onCalculate={async (lines) => {
+            // Keep the analysis engine out of the initial landing-page bundle.
+            // It is loaded only after the user explicitly asks for a calculation.
+            const { analyzeWorkloads } = await import("@/lib/engine/analyze");
+            setComputed({ runId: ++runs.current, analysis: analyzeWorkloads(lines), lines });
+          }}
         />
       </section>
     </>
-  );
-}
-
-function ComputedResults({ computed, headingRef, toolbar }: { computed: Computed; headingRef: React.Ref<HTMLHeadingElement>; toolbar: ReactNode }) {
-  const { report, ensure } = useSharedReport(computed.lines);
-  const { verdict } = computed.analysis;
-  return (
-    <ResultsView
-      analysis={computed.analysis}
-      metas={computed.metas}
-      pricingChecked={PRICING_CHECKED}
-      headingRef={headingRef}
-      toolbar={toolbar}
-      actions={<ShareControl report={report} ensureReport={ensure} />}
-      verdictAction={verdict === "high" ? <MeterlineAction ensureReport={ensure} /> : <PriceAlertAction ensureReport={ensure} />}
-      afterVerdict={<SaveByEmailPanel ensureReport={ensure} />}
-    />
   );
 }
