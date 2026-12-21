@@ -7,6 +7,8 @@ import type { LineMeta } from "@/lib/report/view-model";
 import type { ValidWorkloadLine } from "@/lib/workload/schema";
 import { metasFromLines, ResultsView } from "./results/results-view";
 import { ShareControl } from "./results/share-control";
+import { MeterlineAction, PriceAlertAction, SaveByEmailPanel } from "./results/verdict-actions";
+import { useSharedReport } from "./results/use-shared-report";
 import { WorkloadForm } from "./workload/workload-form";
 
 interface Computed {
@@ -30,12 +32,10 @@ export function HomeFlow({ hero }: { hero: ReactNode }) {
 
   if (computed) {
     return (
-      <ResultsView
-        analysis={computed.analysis}
-        metas={computed.metas}
-        pricingChecked={PRICING_CHECKED}
+      <ComputedResults
+        key={computed.runId}
+        computed={computed}
         headingRef={heading}
-        actions={<ShareControl key={computed.runId} lines={computed.lines} />}
         toolbar={
           <div>
             <button
@@ -60,5 +60,22 @@ export function HomeFlow({ hero }: { hero: ReactNode }) {
         />
       </section>
     </>
+  );
+}
+
+function ComputedResults({ computed, headingRef, toolbar }: { computed: Computed; headingRef: React.Ref<HTMLHeadingElement>; toolbar: ReactNode }) {
+  const { report, ensure } = useSharedReport(computed.lines);
+  const { verdict } = computed.analysis;
+  return (
+    <ResultsView
+      analysis={computed.analysis}
+      metas={computed.metas}
+      pricingChecked={PRICING_CHECKED}
+      headingRef={headingRef}
+      toolbar={toolbar}
+      actions={<ShareControl report={report} ensureReport={ensure} />}
+      verdictAction={verdict === "high" ? <MeterlineAction ensureReport={ensure} /> : <PriceAlertAction ensureReport={ensure} />}
+      afterVerdict={<SaveByEmailPanel ensureReport={ensure} />}
+    />
   );
 }

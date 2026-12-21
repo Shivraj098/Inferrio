@@ -1,11 +1,22 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { createConsoleMailer, createResendMailer, type Mailer } from "@/lib/email/mailer";
+import { createMemoryLeadStore, createSupabaseLeadStore, type LeadClientLike, type LeadStore } from "@/lib/leads/store";
 import { createMemoryRateLimiter, createSupabaseRateLimiter, type RateLimiter, type RpcClientLike } from "./limiter";
 import { createMemoryReportStore, createSupabaseReportStore, type ReportStore, type SupabaseLike } from "./store";
 
 export interface Backend {
   store: ReportStore | null;
   limiter: RateLimiter | null;
+  leads: LeadStore | null;
+  mailer: Mailer | null;
+}
+
+/** Real email only when a provider key and sender address are both configured. */
+function mailerFrom(env: Record<string, string | undefined>): Mailer | null {
+  const apiKey = env.RESEND_API_KEY?.trim();
+  const from = env.EMAIL_FROM?.trim();
+  return apiKey && from ? createResendMailer({ apiKey, from }) : null;
 }
 
 let cached: Backend | undefined;
@@ -25,12 +36,14 @@ export function getBackend(env: Record<string, string | undefined> = process.env
     cached = {
       store: createSupabaseReportStore(client as unknown as SupabaseLike),
       limiter: createSupabaseRateLimiter(client as unknown as RpcClientLike),
+      leads: createSupabaseLeadStore(client as unknown as LeadClientLike),
+      mailer: mailerFrom(env),
     };
   } else if (env.NODE_ENV !== "production") {
     memoryLimiter ??= createMemoryRateLimiter();
-    cached = { store: createMemoryReportStore(), limiter: memoryLimiter };
+    cached = { store: createMemoryReportStore(), limiter: memoryLimiter, leads: createMemoryLeadStore(), mailer: mailerFrom(env) ?? createConsoleMailer() };
   } else {
-    cached = { store: null, limiter: null };
+    cached = { store: null, limiter: null, leads: null, mailer: null };
   }
   return cached;
 }

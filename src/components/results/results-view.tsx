@@ -19,11 +19,15 @@ interface Props {
   headingRef?: React.Ref<HTMLHeadingElement>;
   /** Public reports hide the next-step panel, which is for the report's owner. */
   showVerdict?: boolean;
+  /** The form or button shown inside the verdict panel. */
+  verdictAction?: ReactNode;
+  /** A section shown right after the verdict, e.g. save by email. */
+  afterVerdict?: ReactNode;
   title?: string;
   footer?: ReactNode;
 }
 
-export function ResultsView({ analysis, metas, pricingChecked, toolbar, actions, headingRef, showVerdict = true, title = "Your LLM cost report", footer }: Props) {
+export function ResultsView({ analysis, metas, pricingChecked, toolbar, actions, headingRef, showVerdict = true, verdictAction, afterVerdict, title = "Your LLM cost report", footer }: Props) {
   const showTotals = analysis.lines.length > 1;
   return (
     <div className="flex flex-col gap-8">
@@ -59,7 +63,8 @@ export function ResultsView({ analysis, metas, pricingChecked, toolbar, actions,
         {actions ? <div className="mt-4">{actions}</div> : null}
       </section>
 
-      {showVerdict ? <VerdictPanel verdict={analysis.verdict} alreadyEfficient={analysis.alreadyEfficient} savingsMonthly={analysis.savingsMonthly} /> : null}
+      {showVerdict ? <VerdictPanel verdict={analysis.verdict} alreadyEfficient={analysis.alreadyEfficient} savingsMonthly={analysis.savingsMonthly} action={verdictAction} /> : null}
+      {afterVerdict}
 
       {showTotals && !analysis.alreadyEfficient ? (
         <section aria-labelledby="totals-title" className="rounded-2xl border border-line bg-white p-5 sm:p-7">

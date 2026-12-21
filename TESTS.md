@@ -1,30 +1,41 @@
 # Tests
 
-Inferrio has **69 automated tests** in 13 files. They are written with [Vitest](https://vitest.dev) and run in CI on every push to `main`, together with lint, the type-check and a production build. This file is generated from the test files, and the count is checked whenever it is updated.
+Inferrio has **113 automated tests** in 26 files, written with [Vitest](https://vitest.dev). CI runs them on every push to `main`, together with lint, the type-check and a production build. This file is generated from the test files, and a test fails if the count here is wrong.
 
 ## How to run them
 
 ```bash
-npm test                                  # every test, once
-npx vitest run src/lib/engine            # one folder
-npx vitest run src/lib/engine/analyze.test.ts   # one file
-npm run test:watch                       # re-run on change
-npm run lint && npm run typecheck        # the other CI checks
+npm test                                        # every test, once
+npx vitest run src/lib/engine                  # one folder
+npx vitest run src/lib/engine/analyze.test.ts  # one file
+npm run test:watch                             # re-run on change
+npm run lint && npm run typecheck              # the other CI checks
 ```
+
+## What the assignment asks for, and where it is met
+
+| Requirement | Where it is met |
+|---|---|
+| At least 8 tests | 113 tests across 26 files |
+| At least 5 on the cost engine | 28 tests in `src/lib/engine/` |
+| One proving levers are not double counted | `never double counts` in `analyze.test.ts` (a worked example) and in `invariants.test.ts` (400 random workloads) |
+| At least 2 on validating LLM output | 17 tests in `src/lib/intake/output-schema.test.ts` and `run-intake.test.ts` |
 
 ## Summary by area
 
 | Area | Tests |
-|---|---|
+|---|---:|
 | Model catalogue | 3 |
+| Submission requirements | 7 |
+| Lead capture and email | 14 |
 | Cost engine | 28 |
 | Documentation matches the engine data | 3 |
+| Results page | 5 |
 | Intake fallback to the manual form | 4 |
 | Intake abuse protection | 4 |
 | LLM output validation | 17 |
+| Shared reports and privacy | 18 |
 | Workload input and saved state | 10 |
-
-The assignment asks for at least 8 tests, with at least 5 on the cost engine (including one that proves levers are not double counted) and at least 2 on validating LLM output. The cost engine has 28 tests, the no-double-counting proofs are `never double counts` in `analyze.test.ts` and `never double counts: the contributions always sum exactly to the total saving` in `invariants.test.ts`, and LLM output validation has 17 tests.
 
 ## Every test
 
@@ -33,17 +44,41 @@ The assignment asks for at least 8 tests, with at least 5 on the cost engine (in
 *Model catalogue.* At least 18 models, all six provider categories, a flagship and a smallest model each, unique ids.
 
 | # | Test |
-|---|---|
+|---:|---|
 | 1 | has at least 18 models and covers all six required provider categories |
 | 2 | includes a flagship and a smallest model for every provider |
 | 3 | uses unique model ids |
+
+### `src/lib/docs/submission.test.ts`
+
+*Submission requirements.* The repository against the assignment's structural rules: exact file names, the build log format, landing copy word limits, README sections, no placeholders, and an honest test count.
+
+| # | Test |
+|---:|---|
+| 1 | keeps only the assignment's Markdown files at the root, with exact names, and the CI workflow in place |
+| 2 | contains no unresolved placeholders in any deliverable |
+| 3 | keeps internal planning vocabulary out of the repository |
+| 4 | has one entry per day in the exact format, numbered in order, with consecutive dates |
+| 5 | keeps the headline to 10 words, the subheadline to 25, and lists five FAQs including the two required |
+| 6 | opens with two or three sentences, links real screenshots, and has quick start and exactly five decisions |
+| 7 | reports the true number of automated tests |
+
+### `src/lib/email/mailer.test.ts`
+
+*Lead capture and email.* The Resend request shape, refusal handling, and the honest, escaped email content.
+
+| # | Test |
+|---:|---|
+| 1 | calls Resend's API with a bearer key and the right payload |
+| 2 | throws when the provider refuses, so the caller can report that nothing was sent |
+| 3 | writes a short honest email with the report link, the check date and why it was sent, with markup escaped |
 
 ### `src/lib/engine/analyze.test.ts`
 
 *Cost engine.* The optimisation pipeline: no double counting, caching priced on the new model, committed discount last, quality requirements, routing, already-efficient setups, thresholds and totals.
 
 | # | Test |
-|---|---|
+|---:|---|
 | 1 | never double counts: contributions add up exactly to the saving, and each lever acts on what the previous one left |
 | 2 | prices caching on the recommended model, not the one being replaced |
 | 3 | only recommends, routes to or lists models whose placement rests on a public source |
@@ -60,7 +95,7 @@ The assignment asks for at least 8 tests, with at least 5 on the cost engine (in
 *Cost engine.* Baseline cost, caching and batch maths against hand-calculated values; unsupported levers claim no saving.
 
 | # | Test |
-|---|---|
+|---:|---|
 | 1 | computes the baseline from per-token prices (hand-checked: 40k x (3000 in + 400 out) on GPT-6.3 Astra = $1,600) |
 | 2 | prices caching with the provider's real read and write prices (hand-checked) |
 | 3 | claims no caching saving when caching is unsupported or the prefix is too short |
@@ -72,9 +107,9 @@ The assignment asks for at least 8 tests, with at least 5 on the cost engine (in
 *Documentation matches the engine data.* PRICING_SOURCES.md and MODEL_TIERS.md match the data in the code.
 
 | # | Test |
-|---|---|
+|---:|---|
 | 1 | PRICING_SOURCES.md lists every model's input and output price, source and check date |
-| 2 | PRICING_SOURCES.md states every cache price the engine uses |
+| 2 | PRICING_SOURCES.md states every cache price the engine uses, in the write / read order the brief shows |
 | 3 | MODEL_TIERS.md covers every model with its class, evidence strength and sources |
 
 ### `src/lib/engine/invariants.test.ts`
@@ -82,7 +117,7 @@ The assignment asks for at least 8 tests, with at least 5 on the cost engine (in
 *Cost engine.* Properties that must hold for 400 random workloads, including contributions summing to the saving and no negative lever.
 
 | # | Test |
-|---|---|
+|---:|---|
 | 1 | never double counts: the contributions always sum exactly to the total saving |
 | 2 | never reports a negative lever, a negative cost, or a cost above today's |
 | 3 | never lets a line that must stay frontier drop below frontier or be routed |
@@ -95,7 +130,7 @@ The assignment asks for at least 8 tests, with at least 5 on the cost engine (in
 *Cost engine.* Every catalogue model has a verified price with an https source and a check date; prices are internally sensible.
 
 | # | Test |
-|---|---|
+|---:|---|
 | 1 | has a verified price for every catalogue model and none for unknown models |
 | 2 | gives every price an https source and a checked date |
 | 3 | keeps prices internally sensible: output costs at least input, and cache reads are cheaper than input |
@@ -105,18 +140,27 @@ The assignment asks for at least 8 tests, with at least 5 on the cost engine (in
 *Cost engine.* Every model has a class with evidence and sources; tier ordering; only sourced placements are recommendable.
 
 | # | Test |
-|---|---|
+|---:|---|
 | 1 | classifies every catalogue model with evidence and at least one source |
 | 2 | rates frontier models tier 1 everywhere and never recommends small models for agentic work |
 | 3 | never rates a weaker class better than a stronger one on the same task |
 | 4 | treats a placement as recommendable only when it rests on a measurement or the provider's own positioning |
+
+### `src/lib/format.test.ts`
+
+*Results page.* Display formatting of dollar amounts, counts and per-token rates.
+
+| # | Test |
+|---:|---|
+| 1 | shows whole dollars from $100 up and cents below, so small amounts stay honest |
+| 2 | formats counts and per-million-token rates |
 
 ### `src/lib/intake/client.test.ts`
 
 *Intake fallback to the manual form.* The browser-side fallback: repaired lines on success, server messages passed through, malformed responses, network errors and timeouts.
 
 | # | Test |
-|---|---|
+|---:|---|
 | 1 | returns repaired review lines on success, dropping malformed notes |
 | 2 | passes the server's user-facing message through when intake is refused |
 | 3 | falls back to the manual form message for non-JSON bodies and malformed successes |
@@ -127,7 +171,7 @@ The assignment asks for at least 8 tests, with at least 5 on the cost engine (in
 *Intake abuse protection.* Per-IP and daily limits, fail-closed behaviour in production, IP hashing and trusted-header handling.
 
 | # | Test |
-|---|---|
+|---:|---|
 | 1 | limits requests per IP within a window and frees them afterwards |
 | 2 | stops everyone when the daily cap is reached |
 | 3 | fails closed in production until the shared limiter exists |
@@ -135,10 +179,10 @@ The assignment asks for at least 8 tests, with at least 5 on the cost engine (in
 
 ### `src/lib/intake/output-schema.test.ts`
 
-*LLM output validation.* Validation of the model's JSON: enums, ranges, required fields, inferred-value tagging, provider derived from model, schema/validator enum sync.
+*LLM output validation.* Validation of the model's JSON: enums, ranges, required fields, inferred-value tagging, provider derived from model, schema and validator enums kept in sync.
 
 | # | Test |
-|---|---|
+|---:|---|
 | 1 | accepts a well-formed line and rejects wrong enums, out-of-range numbers and missing fields |
 | 2 | keeps the JSON schema sent to Gemini in sync with the validation enums |
 | 3 | marks inferred values and never treats unknown numbers as real |
@@ -151,7 +195,7 @@ The assignment asks for at least 8 tests, with at least 5 on the cost engine (in
 *LLM output validation.* Parsing and rejecting model output, per-line skipping, the six-line cap, input limits, admission refusal, delimiter stripping, provider error mapping and timeouts.
 
 | # | Test |
-|---|---|
+|---:|---|
 | 1 | accepts valid JSON, including when wrapped in a code fence |
 | 2 | rejects non-JSON text and structurally wrong JSON as invalid output |
 | 3 | skips a bad line with a warning but keeps the good ones |
@@ -164,12 +208,114 @@ The assignment asks for at least 8 tests, with at least 5 on the cost engine (in
 | 10 | times out a hung model call |
 | 11 | treats invalid model output as a failure, not as data |
 
+### `src/lib/leads/client.test.ts`
+
+*Lead capture and email.* The browser-side lead client: server messages shown, plain fallback on any failure.
+
+| # | Test |
+|---:|---|
+| 1 | returns whether an email went out and the report link on success |
+| 2 | shows the server's message on refusal and a plain fallback on anything unexpected |
+
+### `src/lib/leads/create-lead.test.ts`
+
+*Lead capture and email.* Capturing a lead: stored then emailed, honeypot ignored, email failures never lose the lead, bad input and unknown reports rejected, per-IP limit, failing closed.
+
+| # | Test |
+|---:|---|
+| 1 | stores the lead, emails the report link, and says an email went out |
+| 2 | silently ignores honeypot submissions: nothing is stored or sent, and the bot is told it worked |
+| 3 | keeps the lead and reports honestly when the email provider fails or is not configured |
+| 4 | rejects bad input, oversized bodies and reports that do not exist, without storing anything |
+| 5 | rate limits per IP and tells the user when to retry |
+| 6 | fails closed when storage, the limiter or the report lookup is unavailable |
+
+### `src/lib/leads/schema.test.ts`
+
+*Lead capture and email.* Lead input validation: email normalisation, optional fields, length caps, rejected kinds, report ids and spend bands.
+
+| # | Test |
+|---:|---|
+| 1 | normalises the email, trims optional text and drops empty optional fields |
+| 2 | rejects bad emails, unknown kinds, malformed report ids and unknown spend bands |
+| 3 | caps text lengths so the table cannot be stuffed |
+
+### `src/lib/report/client.test.ts`
+
+*Shared reports and privacy.* The share client: workload names are never sent, server messages are passed through, and failures fall back to a plain message.
+
+| # | Test |
+|---:|---|
+| 1 | returns the link on success and never sends the user's workload names |
+| 2 | passes the server's message through on refusal and falls back to a plain message on anything unexpected |
+
+### `src/lib/report/create-report.test.ts`
+
+*Shared reports and privacy.* Creating a shared report: server-side recomputation, input rejection, per-IP rate limiting, and failing closed.
+
+| # | Test |
+|---:|---|
+| 1 | saves a public-safe report and returns its link, recomputing everything on the server |
+| 2 | rejects unreadable, empty, oversized and invalid input without touching the store |
+| 3 | rate limits per IP and tells the user when to retry |
+| 4 | fails closed when sharing is not configured, the limiter breaks or the store fails |
+
+### `src/lib/report/id.test.ts`
+
+*Shared reports and privacy.* Report ids are unique, non-sequential, URL-safe and validated before any lookup.
+
+| # | Test |
+|---:|---|
+| 1 | are 16 URL-safe characters, unique across many draws and never sequential |
+| 2 | rejects anything that is not a well-formed id, including path tricks |
+
+### `src/lib/report/public-report.test.ts`
+
+*Shared reports and privacy.* The public allowlist: no workload name, company, email or browser id ever appears, and extra fields are rejected.
+
+| # | Test |
+|---:|---|
+| 1 | never carries a workload name, company name or the browser's line id, anywhere in the stored or rendered data |
+| 2 | rejects stored data that contains any field outside the allowlist, so a leak cannot be added by accident |
+| 3 | keeps the models, volumes and savings the public page needs |
+
+### `src/lib/report/store.test.ts`
+
+*Shared reports and privacy.* Report storage and the rate limiters: round trips, only allowlisted columns written, errors surface, non-conforming rows refused.
+
+| # | Test |
+|---:|---|
+| 1 | round-trips a report through the in-memory store and returns null for unknown ids |
+| 2 | writes only the allowlisted columns to Supabase and reads them back through the allowlist |
+| 3 | throws on database errors instead of pretending a report exists or was saved |
+| 4 | refuses to return a stored row that no longer matches the allowlist |
+| 5 | maps the Postgres function's answer and fails when it cannot be read |
+| 6 | counts per bucket and per IP in the in-memory limiter, and frees requests after the window |
+
+### `src/lib/report/view-model.test.ts`
+
+*Results page.* The plain-words description of each recommended change, the waterfall steps, and the shareable headline including the honest already-efficient case.
+
+| # | Test |
+|---:|---|
+| 1 | describes a model switch, a routing-only change, a lever-only change and no change in plain words |
+| 2 | builds waterfall steps that only include levers that saved money and end at the optimised cost |
+| 3 | states the annual saving, or says honestly that a setup is already efficient |
+
+### `src/lib/site.test.ts`
+
+*Shared reports and privacy.* The public site URL used in links and metadata.
+
+| # | Test |
+|---:|---|
+| 1 | prefers the configured origin, then Vercel's production host, then localhost, without a trailing slash |
+
 ### `src/lib/workload/schema.test.ts`
 
 *Workload input and saved state.* The workload schema and the repair of saved or corrupted form state.
 
 | # | Test |
-|---|---|
+|---:|---|
 | 1 | accepts a complete line and reports nothing missing |
 | 2 | flags empty numeric fields on a fresh draft |
 | 3 | rejects zero requests, unknown models and mismatched provider/model pairs |
@@ -181,7 +327,7 @@ The assignment asks for at least 8 tests, with at least 5 on the cost engine (in
 *Workload input and saved state.* The review state: replace or append, editing clears a note, confirm and discard, reload mid-review and repair of stored notes.
 
 | # | Test |
-|---|---|
+|---:|---|
 | 1 | replaces the untouched starter line and marks the new lines as under review |
 | 2 | appends to, and never overwrites, lines the user already filled in |
 | 3 | clears only the edited field's note, so editing counts as confirming that value |

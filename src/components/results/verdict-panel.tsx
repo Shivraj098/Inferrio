@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Verdict } from "@/lib/engine/analyze";
 import { formatUsd } from "@/lib/format";
 
@@ -5,6 +6,8 @@ interface Props {
   verdict: Verdict;
   alreadyEfficient: boolean;
   savingsMonthly: number;
+  /** The next step for this verdict, e.g. a form that opens on request. */
+  action?: ReactNode;
 }
 
 /**
@@ -12,7 +15,7 @@ interface Props {
  * more than the numbers show. Between $50 and $1,000 a month there is no
  * special message.
  */
-export function VerdictPanel({ verdict, alreadyEfficient, savingsMonthly }: Props) {
+export function VerdictPanel({ verdict, alreadyEfficient, savingsMonthly, action }: Props) {
   if (verdict === "high") {
     return (
       <section aria-labelledby="verdict-title" className="rounded-2xl border-2 border-brand bg-brand-wash p-6 sm:p-8">
@@ -23,12 +26,7 @@ export function VerdictPanel({ verdict, alreadyEfficient, savingsMonthly }: Prop
           Meterline sells committed-use LLM capacity at a discount and runs a gateway that sends each request to the cheapest model that can handle it. The
           report above already includes an assumed 20% committed discount; Meterline can help you capture the model, routing and caching savings as well.
         </p>
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <button type="button" disabled className="h-11 cursor-not-allowed rounded-lg bg-brand px-5 text-[15px] font-semibold text-white opacity-60">
-            Talk to Meterline
-          </button>
-          <p className="text-sm text-ink/80">Booking opens in the next update.</p>
-        </div>
+        <div className="mt-5">{action}</div>
       </section>
     );
   }
@@ -44,12 +42,7 @@ export function VerdictPanel({ verdict, alreadyEfficient, savingsMonthly }: Prop
             : `The savings we found come to ${formatUsd(savingsMonthly)} a month, which is below the point where changing models is usually worth the testing effort.`}
         </p>
         <p className="mt-3 max-w-2xl text-[15px] text-ink/85">Prices change often. We can tell you when they drop for the models you use.</p>
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <button type="button" disabled className="h-11 cursor-not-allowed rounded-lg bg-ink px-5 text-[15px] font-semibold text-white opacity-60">
-            Tell me when prices drop for my stack
-          </button>
-          <p className="text-sm text-muted">Price alerts open in the next update.</p>
-        </div>
+        <div className="mt-5">{action}</div>
       </section>
     );
   }

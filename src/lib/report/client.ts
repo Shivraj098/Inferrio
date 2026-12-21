@@ -3,7 +3,7 @@ import type { ValidWorkloadLine } from "@/lib/workload/schema";
 
 const FAILURE = "We couldn't create a link right now. Your report is still on this page.";
 
-export type ShareOutcome = { ok: true; url: string } | { ok: false; message: string };
+export type ShareOutcome = { ok: true; id: string; url: string } | { ok: false; message: string };
 
 const successSchema = z.object({ ok: z.literal(true), id: z.string(), url: z.string().url() });
 const failureSchema = z.object({ ok: z.literal(false), message: z.string() });
@@ -29,7 +29,7 @@ export async function requestShare(
       return { ok: false, message: FAILURE };
     }
     const ok = successSchema.safeParse(body);
-    if (response.ok && ok.success) return { ok: true, url: ok.data.url };
+    if (response.ok && ok.success) return { ok: true, id: ok.data.id, url: ok.data.url };
     const failed = failureSchema.safeParse(body);
     return { ok: false, message: failed.success ? failed.data.message : FAILURE };
   } catch {

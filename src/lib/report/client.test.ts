@@ -9,7 +9,7 @@ describe("share client", () => {
   it("returns the link on success and never sends the user's workload names", async () => {
     let sent = "";
     const outcome = await requestShare(lines, { fetchImpl: async (_u, init) => { sent = String(init?.body); return json({ ok: true, id: "x", url: "https://s.example/r/x" }, 201); } });
-    expect(outcome).toEqual({ ok: true, url: "https://s.example/r/x" });
+    expect(outcome).toEqual({ ok: true, id: "x", url: "https://s.example/r/x" });
     expect(sent).not.toContain("Acme");
   });
 
