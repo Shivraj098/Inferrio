@@ -6,13 +6,17 @@ Inferrio is a free web tool that shows engineers and founders what their LLM API
 
 > **Implementation status (21 Dec 2026):** the six MVP flows are implemented in the source: workload input and persistence, Gemini intake with review/fallback, deterministic optimization, results, lead capture/email, and public shareable reports. Production credentials and third-party delivery paths must still be verified in the deployed environment; this repository status is not a claim that every external integration has been live-tested.
 
-## Screenshots and demo
+## Screenshots 
 
-The assignment requires at least three screenshots and a public demo video link. Add genuine captures from the deployed application before submission:
+### 1. Landing page and workload input
+![Landing page and workload input](./docs/screenshots/01-landing-and-workload.png)
 
-- `docs/screenshots/01-landing-and-workload.png` — landing page and workload input.
-- `docs/screenshots/02-analysis-results.png` — completed analysis with the cost breakdown.
-- `docs/screenshots/03-shareable-report.png` — public report and sharing preview.
+### 2. Completed analysis with cost breakdown
+![Completed analysis with the cost breakdown](./docs/screenshots/02-analysis-results.png)
+
+### 3. Public report and sharing preview
+![Public report and sharing preview](./docs/screenshots/03-shareable-report.png)
+
 
 
 ## Quick start
