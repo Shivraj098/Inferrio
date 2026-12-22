@@ -14,7 +14,6 @@ The assignment requires at least three screenshots and a public demo video link.
 - `docs/screenshots/02-analysis-results.png` — completed analysis with the cost breakdown.
 - `docs/screenshots/03-shareable-report.png` — public report and sharing preview.
 
-**Demo video:** Add the public Loom or YouTube URL here after recording the production walkthrough. These assets are submission evidence and must be captured from the actual deployed application; they are intentionally not represented by mock images or placeholder URLs.
 
 ## Quick start
 

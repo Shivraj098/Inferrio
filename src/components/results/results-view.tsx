@@ -37,7 +37,7 @@ export function ResultsView({ analysis, metas, pricingChecked, toolbar, actions,
         <h1 id="results-title" ref={headingRef} tabIndex={-1} className="mb-4 text-3xl font-bold tracking-tight outline-none sm:text-4xl">
           {title}
         </h1>
-        <dl className="grid gap-px overflow-hidden rounded-2xl bg-white/15 bg-ink text-white sm:grid-cols-3">
+        <dl className="grid gap-px overflow-hidden rounded-2xl  bg-ink text-white sm:grid-cols-3">
           <div className="bg-ink px-6 py-6">
             <dt className="text-sm text-white/75">You spend today</dt>
             <dd className="mt-1 text-4xl font-bold tabular-nums tracking-tight">
