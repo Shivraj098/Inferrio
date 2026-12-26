@@ -24,15 +24,3 @@ export const FAQ: readonly { question: string; answer: string }[] = [
     "answer": "It is free and needs no login. Meterline, the fictional company behind this assignment, sells discounted committed-use LLM capacity, so if your potential savings are large we will offer you a conversation. If your setup is already efficient or the savings are small, the report says so and offers a signup to hear when prices drop for your stack."
   }
 ];
-
-/** Illustrative placeholders. The page labels them as mocked wherever they appear. */
-export const SOCIAL_PROOF: readonly { quote: string; who: string }[] = [
-  {
-    "quote": "I had no idea our nightly tagging job was running on a frontier model.",
-    "who": "mocked example: backend engineer, seed-stage startup"
-  },
-  {
-    "quote": "It showed me which lever was worth the effort, and which one was a rounding error.",
-    "who": "mocked example: founder, 5-person team"
-  }
-];
