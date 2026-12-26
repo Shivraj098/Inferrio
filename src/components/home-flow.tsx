@@ -17,7 +17,7 @@ const ComputedResults = dynamic(
 );
 
 /** Holds the one decision the page makes: show the form, or show the report for what was entered. */
-export function HomeFlow({ hero }: { hero: ReactNode }) {
+export function HomeFlow({ hero, below }: { hero: ReactNode; below?: ReactNode }) {
   const [computed, setComputed] = useState<ComputedResult | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const runs = useRef(0);
@@ -62,6 +62,7 @@ export function HomeFlow({ hero }: { hero: ReactNode }) {
           }}
         />
       </section>
+      {below}
     </>
   );
 }

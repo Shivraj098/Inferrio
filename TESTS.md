@@ -1,6 +1,6 @@
 # Tests
 
-Inferrio has **126 automated tests** in 25 files, written with [Vitest](https://vitest.dev). CI runs them on every push to `main`, together with lint, the type-check and a production build. This inventory is maintained alongside the test suite; the commands below are the source of truth for the current result.
+Inferrio has **129 automated tests** in 26 files, written with [Vitest](https://vitest.dev). CI runs them on every push to `main`, together with lint, the type-check and a production build. This inventory is maintained alongside the test suite; the commands below are the source of truth for the current result.
 
 ## How to run them
 
@@ -16,8 +16,8 @@ npm run lint && npm run typecheck              # the other CI checks
 
 | Requirement | Where it is met |
 |---|---|
-| At least 8 tests | 126 tests across 25 files |
-| At least 5 on the cost engine | 35 tests across the analysis, calculation, pricing, tier and invariant suites in `src/lib/engine/` |
+| At least 8 tests | 129 tests across 26 files |
+| At least 5 on the cost engine | 36 tests across the analysis, calculation, pricing, tier and invariant suites in `src/lib/engine/` |
 | One proving levers are not double counted | `never double counts` in `analyze.test.ts` (a worked example) and in `invariants.test.ts` (400 random workloads) |
 | At least 2 on validating LLM output | 19 tests in `src/lib/intake/output-schema.test.ts` and `run-intake.test.ts` |
 
@@ -27,9 +27,10 @@ npm run lint && npm run typecheck              # the other CI checks
 |---|---:|
 | Model catalogue | 4 |
 | Lead capture and email | 14 |
-| Cost engine | 35 |
+| Cost engine | 36 |
 | Documentation matches the engine data | 4 |
 | Results page | 5 |
+| Landing page copy | 2 |
 | Intake fallback to the manual form | 4 |
 | Intake abuse protection | 13 |
 | LLM output validation | 19 |
@@ -72,12 +73,13 @@ npm run lint && npm run typecheck              # the other CI checks
 | 4 | applies the committed discount last, to what remains after every other lever |
 | 5 | respects the quality requirement: frontier lines stay on tier-1 models and are never routed |
 | 6 | never recommends a model rated below what the user allows, and ranks alternatives cheapest first |
-| 7 | routes only a stated easy share to a smaller model when that is cheaper, and explains the split |
-| 8 | says so honestly when a setup is already efficient and invents no savings beyond the committed discount |
-| 9 | applies the $1,000 and $50 thresholds strictly and never invents a band in between |
-| 10 | never routes an easy share to a model below the selected quality ceiling |
-| 11 | shows three quality-compliant model options even when they cost more than the current model |
-| 12 | totals several workloads, with annual savings equal to twelve months |
+| 7 | routes only the stated easy share to a cheaper tier-3 model and keeps harder requests on the current model |
+| 8 | shows three quality-compliant model options even when they cost more than the current model |
+| 9 | keeps the full-workload recommendation within the selected quality tier and caps easy-share routing at tier 3 |
+| 10 | does not route when the current model already violates the selected quality requirement |
+| 11 | says so honestly when a setup is already efficient and invents no savings beyond the committed discount |
+| 12 | applies the $1,000 and $50 thresholds strictly and never invents a band in between |
+| 13 | totals several workloads, with annual savings equal to twelve months |
 
 ### `src/lib/engine/cost.test.ts`
 
@@ -213,6 +215,15 @@ npm run lint && npm run typecheck              # the other CI checks
 | 11 | treats invalid model output as a failure, not as data |
 | 12 | settles the budget with the real usage after a successful call, and without it after a failure |
 | 13 | never turns a good answer into an error because the budget could not be settled |
+
+### `src/lib/landing-copy.test.ts`
+
+*Landing page copy.* The FAQ and mocked social proof shown on the page are identical to LANDING_COPY.md, include the two FAQs the brief requires and keep the mocked label.
+
+| # | Test |
+|---:|---|
+| 1 | shows five FAQs including the two the brief requires, word for word as written in LANDING_COPY.md |
+| 2 | keeps the social proof identical to the document and labelled as mocked there |
 
 ### `src/lib/leads/client.test.ts`
 

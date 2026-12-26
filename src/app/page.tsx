@@ -1,4 +1,5 @@
 import { HomeFlow } from "@/components/home-flow";
+import { LandingExtras } from "@/components/landing-extras";
 import { APP_NAME } from "@/lib/brand";
 
 function Hero() {
@@ -26,7 +27,7 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto w-full max-w-3xl px-5 pb-24 pt-2 sm:px-6">
-        <HomeFlow hero={<Hero />} />
+        <HomeFlow hero={<Hero />} below={<LandingExtras />} />
       </main>
     </>
   );

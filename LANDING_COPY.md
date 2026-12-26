@@ -1,6 +1,6 @@
 # Landing Copy
 
-> **Status:** the hero headline, subheadline, primary CTA and form labels below are live on the page. The social-proof block and FAQ are written here and will be added to the page together with the results experience. This file is updated whenever the page copy changes.
+> **Status:** all of the copy below is live on the page. The social-proof quotes are shown with a visible "mocked" label, and a test fails if the page and this document ever differ.
 
 ## Hero headline (7 words)
 
@@ -19,9 +19,6 @@ Secondary action on the form: **Add another workload**
 ## Social proof
 
 > **MOCKED: illustrative placeholders, not real users or real results.** These will be replaced with real, consented quotes from the customer conversations, or removed, before launch.
-
-- "I had no idea our nightly tagging job was running on a frontier model." (mocked example: backend engineer, seed-stage startup)
-- "It showed me which lever was worth the effort, and which one was a rounding error." (mocked example: founder, 5-person team)
 
 ## FAQ
 

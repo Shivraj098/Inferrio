@@ -19,7 +19,6 @@ export function WorkloadForm({ onCalculate }: Props) {
   const reset = useWorkloadStore((s) => s.reset);
   const confirmReview = useWorkloadStore((s) => s.confirmReview);
   const discardReview = useWorkloadStore((s) => s.discardReview);
-  const [hydrated, setHydrated] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [calculating, setCalculating] = useState(false);
@@ -28,12 +27,8 @@ export function WorkloadForm({ onCalculate }: Props) {
 
   useEffect(() => {
     // Restore saved lines after mount so the server and first client render match.
-    Promise.resolve(useWorkloadStore.persist.rehydrate()).finally(() => setHydrated(true));
+    void useWorkloadStore.persist.rehydrate();
   }, []);
-
-  if (!hydrated) {
-    return <div aria-hidden className="h-[34rem] animate-pulse rounded-2xl border border-line bg-white/60" />;
-  }
 
   const reviewing = reviewIds.length > 0;
   const reviewLines = lines.filter((l) => reviewIds.includes(l.id));
