@@ -218,12 +218,12 @@ npm run lint && npm run typecheck              # the other CI checks
 
 ### `src/lib/landing-copy.test.ts`
 
-*Landing page copy.* The FAQ and mocked social proof shown on the page are identical to LANDING_COPY.md, include the two FAQs the brief requires and keep the mocked label.
+*Landing page copy.* The five FAQs shown on the page are kept in sync with LANDING_COPY.md, including the two FAQs the brief requires. Fabricated social proof is intentionally omitted.
 
 | # | Test |
 |---:|---|
 | 1 | shows five FAQs including the two the brief requires, word for word as written in LANDING_COPY.md |
-| 2 | keeps the social proof identical to the document and labelled as mocked there |
+| 2 | does not include fabricated social proof in the landing-copy document |
 
 ### `src/lib/leads/client.test.ts`
 

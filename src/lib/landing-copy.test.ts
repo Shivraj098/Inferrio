@@ -18,7 +18,8 @@ describe("landing page copy", () => {
     }
   });
 
-  it("keeps the social proof identical to the document and labelled as mocked there", () => {
-    // This test would be for SOCIAL_PROOF if it were defined
+  it("does not include fabricated social proof in the landing-copy document", () => {
+    expect(doc).not.toMatch(/^## Social proof\s*$/im);
+    expect(doc).not.toMatch(/\bMOCKED\b/i);
   });
 });

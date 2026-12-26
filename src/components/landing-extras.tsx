@@ -1,19 +1,9 @@
 import { FAQ } from "@/lib/landing-copy";
 
-/** Static, server-rendered sections below the form: mocked social proof and the FAQ. No client JavaScript. */
+/** Static, server-rendered FAQ below the form. No client JavaScript. */
 export function LandingExtras() {
   return (
-    <div className="mt-20 flex flex-col gap-14">
-      <section aria-labelledby="proof-title">
-        <h2 id="proof-title" className="text-2xl font-bold tracking-tight">
-          What people say
-        </h2>
-        <p className="mt-2 inline-block rounded-md bg-amber-100 px-2.5 py-1 text-sm font-semibold text-amber-950">
-          Mocked: illustrative examples, not real users or real results
-        </p>
-        <ul className="mt-5 grid gap-4 sm:grid-cols-2"></ul>
-      </section>
-
+    <div className="mt-20">
       <section aria-labelledby="faq-title">
         <h2 id="faq-title" className="text-2xl font-bold tracking-tight">
           Questions

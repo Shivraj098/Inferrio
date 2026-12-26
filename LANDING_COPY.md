@@ -1,6 +1,6 @@
 # Landing Copy
 
-> **Status:** all of the copy below is live on the page. The social-proof quotes are shown with a visible "mocked" label, and a test fails if the page and this document ever differ.
+> **Status:** the hero and FAQ copy below is live on the page.
 
 ## Hero headline (7 words)
 
@@ -15,10 +15,6 @@ Describe your workloads, get a line-by-line breakdown of cheaper models, caching
 **Calculate savings**
 
 Secondary action on the form: **Add another workload**
-
-## Social proof
-
-> **MOCKED: illustrative placeholders, not real users or real results.** These will be replaced with real, consented quotes from the customer conversations, or removed, before launch.
 
 ## FAQ
 
